@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
@@ -53,11 +54,16 @@ class ScreenshotsTest {
         state.onAccuracy(Accuracy.HIGH)
         compose.onNodeWithText("288°").assertExists()
         compose.onNodeWithContentDescription("Ajustes").performClick()
-        compose.onNodeWithText("Temas").assertExists()
+        compose.onNodeWithText("Temas y personalización").performScrollTo().assertExists()
         onView(isRoot()).captureRoboImage("build/screenshots/brujula-settings.png")
         compose.onNodeWithText("16").performClick()
         assertEquals(16, state.points)
-        compose.onNodeWithText("Lo controla Arka", substring = true).assertExists()
+        // The family's settings from Stone (module familia).
+        listOf("Pantalla inmersiva", "Idioma", "Modo MCP", "Opiniones y sugerencias", "Sobre Brújula").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
+        compose.onNodeWithText("Temas y personalización").performScrollTo().performClick()
+        compose.onNodeWithText("Restablecer personalización").performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("Atrás").performScrollTo().performClick()
+        compose.onNodeWithText("Sobre Brújula").performScrollTo().assertExists()
         state.page = Page.COMPASS
         compose.onNodeWithText("Oestenoroeste").assertExists()
     }
@@ -105,9 +111,10 @@ class ScreenshotsTest {
         compose.onNodeWithText("288°").assertExists()
         onView(isRoot()).captureRoboImage("build/screenshots/brujula-light.png")
         state.page = Page.SETTINGS
-        compose.onNodeWithText("Oscuro").performClick()
+        compose.onNodeWithText("Temas y personalización").performScrollTo().performClick()
+        compose.onNodeWithText("Oscuro").performScrollTo().performClick()
         assertEquals(ThemeMode.DARK, state.themeMode)
-        compose.onNodeWithContentDescription("Verde").performClick()
+        compose.onNodeWithContentDescription("Verde").performScrollTo().performClick()
         assertEquals(Accent.VERDE, state.accent)
         compose.waitForIdle()
         onView(isRoot()).captureRoboImage("build/screenshots/brujula-settings-green.png")

@@ -42,13 +42,11 @@
     <string name="calibrate">Calibrate</string>
     <string name="calibrate_hint">Move the phone in a figure 8 if the compass drifts.</string>
 
-    <string name="theme">Themes</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="amoled">Pure black (AMOLED)</string>
     <string name="amoled_hint">Fully black background in the dark theme: saves battery.</string>
-    <string name="accent">Accent colour</string>
     <string name="accent_red">Red</string>
     <string name="accent_orange">Orange</string>
     <string name="accent_yellow">Yellow</string>
@@ -57,13 +55,8 @@
     <string name="accent_purple">Purple</string>
     <string name="points">Directions</string>
     <string name="points_hint">Names with 8 points (Northwest) or 16 (North-northwest).</string>
-    <string name="privacy">Privacy policy</string>
     <string name="privacy_text">The compass and your location are read only on this phone; the location only if you allow it. Compass has no ads, analytics or cloud backups. Only if you turn on MCP mode can the AI you connect with a token read the heading and the location through the relay; it can never change anything.</string>
-    <string name="about">About</string>
-    <string name="version">Version %1$s</string>
 
-    <string name="mcp_title">MCP mode</string>
-    <string name="mcp_settings_hint">Controlled from Arka: turning it on, allowing it locally and creating tokens.</string>
     <string name="mcp_status_off">Off</string>
     <string name="mcp_online">Connected to the internet</string>
     <string name="mcp_connecting">Connecting…</string>
