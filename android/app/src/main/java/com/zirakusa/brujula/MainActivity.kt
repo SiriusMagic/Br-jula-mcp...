@@ -23,9 +23,13 @@ import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.ui.Page
 import com.zirakusa.brujula.ui.theme.BrujulaTheme
 import com.zirakusa.brujula.ui.theme.CompassColors
+import com.zirakusa.familia.Languages
 
 /** Feeds [CompassState] from the compass and the position while the screen is visible; starts Modo MCP. */
 class MainActivity : ComponentActivity() {
+    /** Ajustes › Idioma (family module, as in Stone). */
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(Languages.wrap(newBase))
+
     private lateinit var state: CompassState
     private val compass by lazy { BrujulaApplication.of(this).compass }
     private val location by lazy { BrujulaApplication.of(this).location }

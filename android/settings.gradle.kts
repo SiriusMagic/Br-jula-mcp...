@@ -5,3 +5,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Brujula"
 include(":app")
+include(":familia")
