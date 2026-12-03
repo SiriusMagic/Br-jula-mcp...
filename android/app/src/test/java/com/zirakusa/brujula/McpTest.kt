@@ -27,6 +27,9 @@ class McpTest {
         var reading: Heading? = Heading(288.04f, Accuracy.HIGH, declination = -3.5f)
         override var calibrating = false
         var where: Place = Place.At(Fix(-3.606389, -79.085278, 12.5f, 1_763_000_000_000))
+        var points = listOf(com.zirakusa.brujula.data.Place("Coche", com.zirakusa.brujula.data.LatLon(-3.6054, -79.0853)),
+            com.zirakusa.brujula.data.Place("Mirador", com.zirakusa.brujula.data.LatLon(-3.6054, -79.0843)))
+        override fun saved() = points
         override suspend fun heading() = reading
         override fun place() = where
         override fun now() = 1_763_000_042_000
@@ -49,7 +52,7 @@ class McpTest {
 
     @Test fun toolsListIsReadOnly() {
         val tools = rpc(reader, "tools/list").getJSONObject("result").getJSONArray("tools")
-        assertEquals(listOf("compass_heading", "compass_location"), (0 until tools.length()).map { tools.getJSONObject(it).getString("name") })
+        assertEquals(listOf("compass_heading", "compass_location", "compass_points", "compass_route"), (0 until tools.length()).map { tools.getJSONObject(it).getString("name") })
         (0 until tools.length()).forEach { assertTrue(tools.getJSONObject(it).getJSONObject("annotations").getBoolean("readOnlyHint")) }
         val init = rpc(reader, "initialize").getJSONObject("result")
         assertEquals("brujula", init.getJSONObject("serverInfo").getString("name"))
@@ -76,7 +79,48 @@ class McpTest {
         assertEquals(12.5, p.getDouble("accuracy_m"), 1e-9); assertEquals(42, p.getInt("age_seconds"))
     }
 
+    /** «Mis lugares» as nodes, and the route: whole, from here, or between two points (by number or name). */
+    @Test fun pointsAndRoute() {
+        val p = ok("compass_points")
+        assertEquals(2, p.getInt("count")); assertTrue(p.getBoolean("position_known"))
+        val coche = p.getJSONArray("points").getJSONObject(0)
+        assertEquals("Coche", coche.getString("name")); assertEquals(1, coche.getInt("number"))
+        assertEquals("3°36′19″ S", coche.getString("latitude_dms"))
+        assertEquals(110.0, coche.getDouble("distance_m"), 1.0); assertEquals("Norte", coche.getString("direction"))
+        assertEquals(-55.5, coche.getDouble("east_m"), 0.5); assertEquals(0.0, coche.getDouble("north_m"), 0.1)
+
+        val all = ok("compass_route")
+        assertEquals(1, all.getJSONArray("legs").length())
+        val leg = all.getJSONArray("legs").getJSONObject(0)
+        assertEquals("Coche", leg.getString("from")); assertEquals("Mirador", leg.getString("to"))
+        assertEquals(111.0, leg.getDouble("distance_m"), 1.0); assertEquals(90.0, leg.getDouble("bearing"), 0.5)
+        assertEquals("Este", leg.getString("direction")); assertEquals("true north", all.getString("reference"))
+
+        val fromHere = ok("compass_route", JSONObject().put("to", "mirador")).getJSONArray("legs").getJSONObject(0)
+        assertEquals("Tú", fromHere.getString("from")); assertEquals("Mirador", fromHere.getString("to"))
+        val between = ok("compass_route", JSONObject().put("from", "2").put("to", "1")).getJSONArray("legs").getJSONObject(0)
+        assertEquals(270.0, between.getDouble("bearing"), 0.5)
+
+        data.where = Place.NoFix
+        assertFalse(ok("compass_points").getBoolean("position_known"))
+        assertTrue(ok("compass_points").getJSONArray("points").getJSONObject(0).isNull("distance_m"))
+        assertEquals("NO_FIX", code("compass_route", JSONObject().put("to", "Coche")))
+    }
+
+    @Test fun pointsNotFound() {
+        assertEquals("NOT_FOUND", code("compass_route", JSONObject().put("to", "Playa")))
+        assertEquals("NOT_FOUND", code("compass_route", JSONObject().put("from", "Coche").put("to", "7")))
+        data.points = data.points.take(1)
+        assertEquals("NOT_FOUND", code("compass_route"))
+        data.points = emptyList()
+        assertEquals(0, ok("compass_points").getInt("count"))
+    }
+
     @Test fun badArgumentsAreRefused() {
+        assertEquals("BAD_ARGUMENT", code("compass_route", JSONObject().put("from", "Coche")))
+        assertEquals("BAD_ARGUMENT", code("compass_route", JSONObject().put("to", 1)))
+        assertEquals("BAD_ARGUMENT", code("compass_route", JSONObject().put("to", " ")))
+        assertEquals("BAD_ARGUMENT", code("compass_points", JSONObject().put("near", true)))
         assertEquals("BAD_ARGUMENT", code("compass_heading", JSONObject().put("units", "rad")))
         assertEquals("BAD_ARGUMENT", code("compass_heading", JSONObject().put("points", 12)))
         assertEquals("BAD_ARGUMENT", code("compass_heading", JSONObject().put("points", "16")))

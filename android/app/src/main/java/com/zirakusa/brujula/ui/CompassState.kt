@@ -20,7 +20,7 @@ import com.zirakusa.brujula.data.Heading
 import com.zirakusa.brujula.ui.theme.Accent
 import com.zirakusa.brujula.ui.theme.ThemeMode
 
-enum class Page { COMPASS, LOCATION, CALIBRATION, SETTINGS }
+enum class Page { COMPASS, LOCATION, CALIBRATION, SETTINGS, NODE_MAP }
 
 /** What the phone's magnetic model (no internet) says for a place: declination (east positive) and the field (µT). */
 data class Magnetic(val declination: Float, val expectedMicrotesla: Float)
@@ -120,6 +120,9 @@ class CompassState(
         prefs.edit { putInt(TARGET, target ?: -1) }
     }
 
+    /** The saved places as a map of nodes, with where the phone is («Tú») when known. */
+    val nodeMap get() = com.zirakusa.brujula.data.NodeMap.of(places, fix?.at)
+
     /** «Ir»: the compass points to it (again: stop). */
     fun goTo(index: Int?) { target = index?.takeIf { it in places.indices && it != target }; prefs.edit { putInt(TARGET, target ?: -1) } }
 
@@ -144,6 +147,7 @@ class CompassState(
             Page.CALIBRATION -> calibrationBack
             Page.LOCATION -> Page.COMPASS
             Page.SETTINGS -> Page.COMPASS
+            Page.NODE_MAP -> Page.LOCATION
         }
         return true
     }

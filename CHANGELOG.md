@@ -1,3 +1,17 @@
+# Sin publicar
+
+- **Nuevo: Mapa de nodos** (Ubicación › Mis lugares › «Mapa»): cada lugar guardado es un nodo numerado, unido al
+  siguiente en el orden en que los guardaste, con «Tú» donde estás, el norte arriba y una barra de escala. Debajo, la
+  ruta tramo a tramo (distancia y rumbo desde el norte verdadero) y el total. Sin internet.
+- **Modo MCP: 2 herramientas nuevas** (siguen siendo solo de lectura):
+  - `compass_points`: los puntos guardados con latitud y longitud (decimal y grados-minutos-segundos), su sitio en el
+    mapa de nodos y, si se sabe la posición, la distancia y el rumbo desde aquí.
+  - `compass_route`: la ruta completa, la distancia y el rumbo desde aquí hasta un punto, o entre dos puntos (por número
+    o nombre).
+- **Arka entiende** «qué lugares tengo guardados en la brújula», «la ruta de mis lugares», «a qué distancia está el
+  coche» y «qué distancia hay de casa al coche».
+- Guardar y quitar puntos sigue siendo solo en el teléfono, con un toque (el Modo MCP de Brújula no cambia nada).
+
 # Brújula 0.4.0
 
 - **Ajustes de Stone, compartidos por toda la familia** (módulo `familia`, el mismo código en todas las apps): Ajustes

@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import com.zirakusa.brujula.BrujulaApplication
 import com.zirakusa.brujula.BuildConfig
 import com.zirakusa.brujula.data.Heading
+import com.zirakusa.brujula.data.Places
 import com.zirakusa.brujula.sensors.CompassSensor
 import com.zirakusa.brujula.sensors.LocationWatcher
 import kotlinx.coroutines.delay
@@ -43,7 +44,9 @@ object McpMode {
         relaySecret = SecretBox.open(p.getString("relay", "") ?: "").ifBlank {
             Token.secret().also { p.edit { putString("relay", SecretBox.seal(it)) } }
         }
-        data = BrujulaApplication.of(app).let { LiveCompass(it.compass, it.location) }
+        data = BrujulaApplication.of(app).let { LiveCompass(it.compass, it.location) {
+            Places.read(app.getSharedPreferences("ajustes", Context.MODE_PRIVATE).getString("places", null))
+        } }
         apply()
     }
 
@@ -75,7 +78,9 @@ object McpMode {
  * The phone's real compass and position for the tools. With the screen open the shown heading is used; with it closed the
  * sensor is turned on for a moment (and off again), and the position is the last one the phone remembers.
  */
-class LiveCompass(private val compass: CompassSensor, private val location: LocationWatcher) : CompassData {
+class LiveCompass(private val compass: CompassSensor, private val location: LocationWatcher,
+    private val places: () -> List<com.zirakusa.brujula.data.Place> = { emptyList() }) : CompassData {
+    override fun saved() = places()
     override val hasCompass get() = compass.available
     override val calibrating get() = compass.accuracy.needsCalibration
 

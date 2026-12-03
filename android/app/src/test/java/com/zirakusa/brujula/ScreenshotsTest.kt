@@ -87,6 +87,11 @@ class ScreenshotsTest {
         compose.onNodeWithText("11 en uso de 27").assertExists()
         compose.onNodeWithText("Parar").assertExists()
         compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-location.png")
+        compose.onNodeWithText("Mapa").performScrollTo().performClick()
+        compose.onNodeWithText("Mapa de nodos").assertExists()
+        compose.onNodeWithText("Coche → Campamento", substring = true).assertExists()
+        compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-node-map.png")
+        state.back(); assertEquals(Page.LOCATION, state.page)
         state.openCalibration()
         state.onField(30f, 0f, 0f); state.onField(0f, 28f, 0f); state.onField(0f, 0f, 29f); state.onField(20f, 20f, 0f)
         state.onField(90f, 0f, 0f)                                                         // a magnet nearby

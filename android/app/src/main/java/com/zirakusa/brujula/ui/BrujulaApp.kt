@@ -13,6 +13,7 @@ class AppActions(val askLocation: () -> Unit = {}, val openArka: () -> Unit = {}
 @Composable fun BrujulaApp(state: CompassState, actions: AppActions = AppActions()) = when (state.page) {
     Page.COMPASS -> CompassScreen(state, actions.askLocation) { state.page = Page.SETTINGS }
     Page.LOCATION -> com.zirakusa.brujula.ui.screens.LocationScreen(state, actions.askLocation, actions.copyText, actions.now) { state.page = Page.COMPASS }
+    Page.NODE_MAP -> com.zirakusa.brujula.ui.screens.NodeMapScreen(state) { state.page = Page.LOCATION }
     Page.CALIBRATION -> CalibrationScreen(state, state::closeCalibration)
     Page.SETTINGS -> SettingsScreen(state, onMcp = actions.openArka, onCalibrate = { state.openCalibration(Page.SETTINGS) }) {
         state.page = Page.COMPASS
