@@ -96,6 +96,12 @@
     <string name="ago_seconds">hace %1$d s</string>
     <string name="ago_minutes">hace %1$d min</string>
     <string name="ago_hours">hace %1$d h</string>
+    <string name="node_map">Mapa</string>
+    <string name="node_map_title">Mapa de nodos</string>
+    <string name="node_map_hint">Cada lugar guardado es un nodo, unido al siguiente en el orden en que los guardaste; «Tú» es donde estás. El norte arriba, sin internet.</string>
+    <string name="node_here">Tú</string>
+    <string name="node_map_route">Ruta</string>
+    <string name="node_map_total">Total</string>
     <string name="places">Mis lugares</string>
     <string name="place_type">Escribir coordenadas</string>
     <string name="places_empty">Guarda dónde estás (tu coche, tu casa, el campamento) y la brújula te lleva de vuelta, sin internet.</string>

@@ -34,6 +34,9 @@ import kotlin.math.roundToInt
         Column(Modifier.padding(vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.places), Modifier.weight(1f), fontSize = 17.sp)
+                if (state.places.isNotEmpty()) TextButton({ state.page = com.zirakusa.brujula.ui.Page.NODE_MAP }) {
+                    Text(stringResource(R.string.node_map), color = CompassColors.Accent)
+                }
                 TextButton({ typing = true }) { Text(stringResource(R.string.place_type), color = CompassColors.Accent) }
             }
             if (state.places.isEmpty()) Text(stringResource(R.string.places_empty), Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
