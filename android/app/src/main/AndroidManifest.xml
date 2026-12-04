@@ -1,6 +1,4 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Internet is only for Modo MCP (off by default), through the relay. -->
-    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Latitude and longitude under the dial, only if the user allows it (asked politely, optional). No Google services. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
