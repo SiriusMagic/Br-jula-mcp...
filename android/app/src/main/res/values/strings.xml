@@ -62,9 +62,6 @@
 
     <!-- Modo MCP (igual que Stone, Luma, Calculadora y Notas) -->
     <string name="mcp_status_off">Apagado</string>
-    <string name="mcp_online">Conectado a internet</string>
-    <string name="mcp_connecting">Conectando…</string>
-    <string name="mcp_offline">Sin conexión</string>
     <string name="hub_link_permission">Vincular con Gateway Hub</string>
     <string name="icon_title">Icono de la app</string>
     <string name="icon_oil">Óleo</string>

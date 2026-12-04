@@ -1,6 +1,7 @@
 package com.zirakusa.brujula.ui.screens
 
 import com.zirakusa.brujula.IconCard
+import com.zirakusa.familia.hub.HubIpc
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,8 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zirakusa.brujula.R
-import com.zirakusa.brujula.mcp.McpMode
-import com.zirakusa.brujula.mcp.RelayLink
 import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.ui.theme.Accent
 import com.zirakusa.brujula.ui.theme.CompassColors
@@ -61,13 +60,8 @@ import com.zirakusa.familia.ui.AccentChoices
             }
         }
         Group { Item(stringResource(R.string.calibrate), stringResource(R.string.calibrate_hint), onCalibrate) }
-        val status = when {
-            !McpMode.remote -> stringResource(R.string.mcp_status_off)
-            McpMode.state == RelayLink.State.ONLINE -> stringResource(R.string.mcp_online)
-            McpMode.state == RelayLink.State.CONNECTING -> stringResource(R.string.mcp_connecting)
-            else -> stringResource(R.string.mcp_offline)
-        }
-        FamiliaSettingsRows({ page = it }, FamiliaMcp(McpMode.remote, status, onMcp))
+        val status = stringResource(if (HubIpc.enabled) com.zirakusa.familia.R.string.familia_hub_status_on else R.string.mcp_status_off)
+        FamiliaSettingsRows({ page = it }, FamiliaMcp(HubIpc.enabled, status, ipc = true) { page = FamiliaPage.HUB })
     }
 }
 

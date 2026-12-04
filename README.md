@@ -11,12 +11,12 @@ por MCP, igual que Stone, Luma, Calculadora y Notas.
 - Latitud y longitud en grados, minutos y segundos, si permites la ubicación (opcional; sin servicios de Google).
 - Sensor de vector de rotación (o acelerómetro + magnetómetro), suavizado y según el giro de la pantalla.
 - «Calibrar la Brújula»: aparece sola cuando la precisión baja y se va sola cuando vuelve a ser alta.
-- Ajustes: Temas (Sistema, Claro, Oscuro, negro puro AMOLED y color de acento), Rumbos, Modo MCP, Calibrar y versión.
-- **Modo MCP** (solo lectura): `compass_heading` y `compass_location`. Mismo relay y Gateway Hub (`compass_`) que los
+- Ajustes: Temas (Sistema, Claro, Oscuro, negro puro AMOLED y color de acento), Rumbos, Conexión IPC con Gateway Hub, Calibrar y versión.
+- **Conexión IPC con Gateway Hub** (solo lectura): `compass_heading` y `compass_location`. Mismo canal IPC con Gateway Hub (`compass_`) que los
   demás.
-- Internet solo para el Modo MCP (apagado de fábrica); sin anuncios ni copias en la nube.
+- Sin permiso de internet; sin anuncios ni copias en la nube.
 
-APK: [`android/Brujula-0.1.0.apk`](android/Brujula-0.1.0.apk) (`com.zirakusa.brujula`, firmado como Stone y Gateway Hub).
+APK: [`android/Brujula-0.6.0.apk`](android/Brujula-0.6.0.apk) (`com.zirakusa.brujula`, firmado como Stone y Gateway Hub).
 
 ## Compilar y probar
 
