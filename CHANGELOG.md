@@ -1,3 +1,8 @@
+# Brújula 0.7.0: brújula horizontal
+
+- **Girar el teléfono:** en horizontal la brújula queda **centrada**, con el rumbo, el norte y la posición a un lado;
+  el botón de Ajustes sigue arriba a la derecha. En vertical, todo igual que antes.
+
 # Brújula 0.6.0: conexión IPC con Gateway Hub
 
 - **Sin Modo MCP, relay ni tokens:** las herramientas de Brújula solo llegan a **Arka (Gateway Hub)** por IPC nativo de

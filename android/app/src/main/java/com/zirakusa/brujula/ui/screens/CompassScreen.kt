@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,8 +18,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import android.content.res.Configuration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +44,10 @@ import kotlin.math.roundToInt
 
 /** The compass: the direction's name, the turning dial with the degrees in the middle, and the position at the bottom. */
 @Composable fun CompassScreen(state: CompassState, askLocation: () -> Unit, onSettings: () -> Unit) {
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        CompassWide(state, askLocation, onSettings)
+        return
+    }
     val shown = state.shownHeading
     val names = stringArrayResource(R.array.directions_16)
     Column(Modifier.fillMaxSize().background(CompassColors.Background).systemBarsPadding().padding(16.dp),
@@ -65,6 +72,34 @@ import kotlin.math.roundToInt
         Spacer(Modifier.height(10.dp))
         Position(state, askLocation)
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** Horizontal: the direction, the north line and the position on the left; the compass in the middle; settings top right. */
+@Composable private fun CompassWide(state: CompassState, askLocation: () -> Unit, onSettings: () -> Unit) {
+    val shown = state.shownHeading
+    val names = stringArrayResource(R.array.directions_16)
+    val letters = listOf(stringResource(R.string.letter_n), stringResource(R.string.letter_e),
+        stringResource(R.string.letter_s), stringResource(R.string.letter_w))
+    Box(Modifier.fillMaxSize().background(CompassColors.Background).systemBarsPadding().padding(16.dp)) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.Center) {
+                Text(
+                    when { !state.hasCompass -> stringResource(R.string.no_compass); !state.hasReading -> "—"
+                        else -> names[Directions.index16(shown, state.points)] },
+                    fontSize = if (state.hasCompass) 40.sp else 20.sp, fontWeight = FontWeight.Light,
+                    color = if (state.hasCompass) CompassColors.Text else CompassColors.Muted,
+                )
+                NorthLine(state)
+                Spacer(Modifier.height(10.dp))
+                Position(state, askLocation)
+            }
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                Dial(shown, letters, Modifier.fillMaxHeight(), target = state.toTarget?.second, sun = state.sun)
+                Text(if (state.hasReading) "${shown.roundToInt() % 360}°" else "—", fontSize = 44.sp, fontWeight = FontWeight.Light)
+            }
+        }
+        RoundButton(Icons.Outlined.Settings, stringResource(R.string.settings), Modifier.align(Alignment.TopEnd), onClick = onSettings)
     }
 }
 
