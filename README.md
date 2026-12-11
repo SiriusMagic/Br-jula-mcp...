@@ -4,7 +4,7 @@ Brújula Android con el aspecto de la brújula del teléfono (fondo negro, esfer
 coordenadas). La meta del proyecto es que una IA (Claude, ChatGPT…) pueda **leer el rumbo y la ubicación** del teléfono
 por MCP, igual que Stone, Luma, Calculadora y Notas.
 
-## Estado (0.1.0)
+## Estado (0.7.0)
 
 - Esfera dibujada a mano: marcas cada 2°, números cada 30°, N (con triángulo de color), E, S, O y la línea fija arriba.
 - Rumbo en palabras (8 o 16 puntos: «Noroeste», «Nornoroeste») y grados en el centro.
@@ -16,7 +16,7 @@ por MCP, igual que Stone, Luma, Calculadora y Notas.
   demás.
 - Sin permiso de internet; sin anuncios ni copias en la nube.
 
-APK: [`android/Brujula-0.6.0.apk`](android/Brujula-0.6.0.apk) (`com.zirakusa.brujula`, firmado como Stone y Gateway Hub).
+APK: [`android/Brujula-0.7.0.apk`](android/Brujula-0.7.0.apk) (`com.zirakusa.brujula`, firmado como Stone y Gateway Hub).
 
 ## Compilar y probar
 
