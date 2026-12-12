@@ -36,13 +36,13 @@ import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.ui.Page
 import com.zirakusa.brujula.ui.theme.CompassColors
 import com.zirakusa.brujula.ui.theme.CompassFonts
-import java.util.Locale
+import androidx.compose.ui.platform.LocalLocale
 import kotlin.math.roundToInt
 
 /** Barra de arriba: el nombre de la app en el centro (Inter 600) y Ajustes a la derecha, con una línea debajo. */
 @Composable fun CompassTopBar(onSettings: () -> Unit) = Column(Modifier.fillMaxWidth()) {
     Box(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp)) {
-        Text(stringResource(R.string.app_name).uppercase(Locale.getDefault()), Modifier.align(Alignment.Center),
+        Text(stringResource(R.string.app_name).uppercase(LocalLocale.current.platformLocale), Modifier.align(Alignment.Center),
             fontFamily = CompassFonts.Label, fontSize = 15.sp, letterSpacing = 1.5.sp, color = CompassColors.Text)
         RoundButton(Icons.Outlined.Settings, stringResource(R.string.settings), Modifier.align(Alignment.CenterEnd), onClick = onSettings)
     }
