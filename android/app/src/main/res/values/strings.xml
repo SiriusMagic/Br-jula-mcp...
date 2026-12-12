@@ -135,4 +135,12 @@
     <string name="field_strong">Campo demasiado fuerte: aleja el teléfono de imanes, altavoces, fundas con imán, metal o el cargador.</string>
     <string name="field_weak">Campo demasiado débil: el sensor puede estar mal. Prueba al aire libre.</string>
     <string name="mcp_no_arka">Instala Arka para activar el Modo MCP.</string>
+    <string name="altitude_label">Altitud</string>
+    <string name="altitude_unknown">Sin altitud todavía: llega con el GPS</string>
+    <string name="stat_accuracy">PRECISIÓN</string>
+    <string name="stat_source">FUENTE</string>
+    <string name="stat_satellites">SATÉLITES</string>
+    <string name="source_gps_short">GPS</string>
+    <string name="heading_scale">Regla de rumbo de 0 a 360 grados</string>
+    <string name="altitude_scale">Regla de altitud</string>
 </resources>

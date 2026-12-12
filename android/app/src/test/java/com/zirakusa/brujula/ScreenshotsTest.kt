@@ -20,6 +20,7 @@ import com.zirakusa.brujula.ui.theme.Accent
 import com.zirakusa.brujula.ui.theme.BrujulaTheme
 import com.zirakusa.brujula.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
+import com.zirakusa.brujula.ui.screens.altitudeText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,6 +108,35 @@ class ScreenshotsTest {
         onView(isRoot()).captureRoboImage("build/screenshots/brujula-no-location.png")
         compose.onNodeWithText("Mostrar mi ubicación").performClick()
         assertEquals(1, asked)
+    }
+
+    /** El nuevo diseño con altitud: las dos reglas, en vertical y en horizontal, sin que nada tape el dial. */
+    @Test fun rulersWithAltitude() {
+        val state = CompassState(prefs).apply {
+            onHeading(Heading(332f, Accuracy.HIGH)); locationAllowed = true
+            onFix(Fix(-3.626, -79.242, 3f, altitude = 2817.0, provider = "gps")); onSatellites(11, 27)
+        }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithText("332°").assertExists()
+        compose.onNodeWithText(altitudeText(2817.0) + " m").assertExists() // con el separador del idioma
+        compose.onNodeWithText("±3 m").assertExists()
+        compose.onNodeWithText("11/27").assertExists()
+        compose.onNodeWithContentDescription("Regla de rumbo de 0 a 360 grados").assertExists()
+        compose.onNodeWithContentDescription("Regla de altitud").assertExists()
+        onView(isRoot()).captureRoboImage("build/screenshots/brujula-rulers.png")
+    }
+
+    @Config(qualifiers = "es-w891dp-h411dp-land-xhdpi")
+    @Test fun landscape() {
+        val state = CompassState(prefs).apply {
+            onHeading(Heading(318f, Accuracy.HIGH)); locationAllowed = true
+            onFix(Fix(-2.7550, -78.9783, 4f, altitude = 2485.0, provider = "gps")); onSatellites(9, 21)
+        }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithText("318°").assertExists()
+        compose.onNodeWithText("Noroeste").assertExists()
+        compose.onNodeWithText(altitudeText(2485.0) + " m").assertExists()
+        onView(isRoot()).captureRoboImage("build/screenshots/brujula-landscape.png")
     }
 
     @Test fun lightThemeWithBlueAccent() {

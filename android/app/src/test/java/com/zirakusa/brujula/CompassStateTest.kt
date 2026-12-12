@@ -50,11 +50,11 @@ class CompassStateTest {
 
     @Test fun settingsAreRemembered() {
         val s = CompassState(prefs)
-        assertEquals(ThemeMode.DARK, s.themeMode); assertEquals(Accent.ROJO, s.accent); assertTrue(s.amoled); assertEquals(8, s.points)
-        s.changeTheme(ThemeMode.LIGHT); s.changeAccent(Accent.AZUL); s.changeAmoled(false); s.changePoints(16)
+        assertEquals(ThemeMode.DARK, s.themeMode); assertEquals(Accent.NARANJA, s.accent); assertFalse(s.amoled); assertEquals(8, s.points)
+        s.changeTheme(ThemeMode.LIGHT); s.changeAccent(Accent.AZUL); s.changeAmoled(true); s.changePoints(16)
         val again = CompassState(prefs)
         assertEquals(ThemeMode.LIGHT, again.themeMode); assertEquals(Accent.AZUL, again.accent)
-        assertFalse(again.amoled); assertEquals(16, again.points)
+        assertTrue(again.amoled); assertEquals(16, again.points)
     }
 
     private fun fresh(model: (com.zirakusa.brujula.data.Fix) -> com.zirakusa.brujula.ui.Magnetic? = { com.zirakusa.brujula.ui.Magnetic(-3f, 28f) }): CompassState {

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.zirakusa.brujula.R
 import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.ui.theme.Accent
+import com.zirakusa.brujula.ui.theme.LookDefaults
 import com.zirakusa.brujula.ui.theme.CompassColors
 import com.zirakusa.brujula.ui.theme.ThemeMode
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -86,7 +87,7 @@ import com.zirakusa.familia.ui.AccentChoices
         state.changeAccent(Accent.entries[it])
     } },
     icon = { IconCard(CompassColors.Card, CompassColors.Text, CompassColors.Muted, CompassColors.Accent) },
-    onReset = { state.changeTheme(ThemeMode.DARK); state.changeAmoled(true); state.changeAccent(Accent.ROJO) })
+    onReset = { state.changeTheme(ThemeMode.DARK); state.changeAmoled(LookDefaults.AMOLED); state.changeAccent(LookDefaults.accent) })
 
 private val accentNames = mapOf(
     Accent.ROJO to R.string.accent_red, Accent.NARANJA to R.string.accent_orange, Accent.AMARILLO to R.string.accent_yellow,

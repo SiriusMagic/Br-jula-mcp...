@@ -131,4 +131,12 @@
     <string name="field_strong">Field too strong: move the phone away from magnets, speakers, magnetic cases, metal or the charger.</string>
     <string name="field_weak">Field too weak: the sensor may be off. Try outdoors.</string>
     <string name="mcp_no_arka">Install Arka to turn MCP mode on.</string>
+    <string name="altitude_label">Altitude</string>
+    <string name="altitude_unknown">No altitude yet: it comes with GPS</string>
+    <string name="stat_accuracy">ACCURACY</string>
+    <string name="stat_source">SOURCE</string>
+    <string name="stat_satellites">SATELLITES</string>
+    <string name="source_gps_short">GPS</string>
+    <string name="heading_scale">Heading scale from 0 to 360 degrees</string>
+    <string name="altitude_scale">Altitude scale</string>
 </resources>

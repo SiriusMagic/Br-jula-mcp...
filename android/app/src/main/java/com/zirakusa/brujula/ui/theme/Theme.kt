@@ -26,11 +26,17 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** Ajustes › Color de acento: the heading line, the north triangle, switches and buttons. [ink] is drawn on the accent. */
 enum class Accent(val color: Color, val ink: Color) {
     ROJO(Color(0xFFFF3B30), Color(0xFFFFFFFF)),
-    NARANJA(Color(0xFFFF8A3D), Color(0xFF111111)),
+    NARANJA(Color(0xFFFF5A1F), Color(0xFF111111)),
     AMARILLO(Color(0xFFF5C518), Color(0xFF111111)),
     VERDE(Color(0xFF4CC38A), Color(0xFF111111)),
     AZUL(Color(0xFF4FA3F7), Color(0xFF111111)),
     MORADO(Color(0xFFA78BFA), Color(0xFF111111)),
+}
+
+/** Lo de fábrica (y lo que deja «Restablecer personalización»): oscuro grafito con el naranja #FF5A1F. */
+object LookDefaults {
+    val accent = Accent.NARANJA
+    const val AMOLED = false
 }
 
 /** The app's colours for one mode. [tick] is the dial's small marks, [mark] the long ones. */
@@ -39,17 +45,20 @@ data class Palette(val background: Color, val card: Color, val raised: Color, va
 
 private val Amoled = Palette(Color(0xFF000000), Color(0xFF1C1C1E), Color(0xFF2A2A2C), Color(0xFF2C2C2E), Color(0xFFF2F2F2),
     Color(0xFF9A9A9E), Color(0xFF6E6E73), light = false)
-private val Dark = Amoled.copy(background = Color(0xFF121214), card = Color(0xFF222226), raised = Color(0xFF303034), chip = Color(0xFF34343A))
+/** Oscuro (el de fábrica): fondo #0E0F12, superficies #1A1C20 y lecturas en blanco puro. */
+private val Dark = Amoled.copy(background = Color(0xFF0E0F12), card = Color(0xFF1A1C20), raised = Color(0xFF22252A),
+    chip = Color(0xFF2A2D33), text = Color(0xFFFFFFFF), muted = Color(0xFF8E9199), tick = Color(0xFF5A5D66))
 private val Light = Palette(Color(0xFFF5F5F7), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFE9E9EC), Color(0xFF151515),
     Color(0xFF7C7C80), Color(0xFFA8A8AE), light = true)
 
 /**
  * The global theme, like Notas: every screen reads its colours here; they follow Ajustes › Temas (state, so a change
- * repaints at once). Default: pure black (AMOLED) with a red accent, like the phone's own compass.
+ * repaints at once). Default: dark graphite (#0E0F12, surfaces #1A1C20) with the orange accent #FF5A1F; pure black
+ * (AMOLED) and the other accents stay in Ajustes.
  */
 object CompassColors {
-    var palette by mutableStateOf(Amoled); private set
-    var chosen: com.zirakusa.brujula.ui.theme.Accent by mutableStateOf(com.zirakusa.brujula.ui.theme.Accent.ROJO); private set
+    var palette by mutableStateOf(Dark); private set
+    var chosen: com.zirakusa.brujula.ui.theme.Accent by mutableStateOf(com.zirakusa.brujula.ui.theme.Accent.NARANJA); private set
 
     val Background get() = palette.background
     val Card get() = palette.card
@@ -73,7 +82,7 @@ object CompassColors {
     }
 }
 
-@Composable fun BrujulaTheme(mode: ThemeMode = ThemeMode.DARK, amoled: Boolean = true, accent: Accent = Accent.ROJO, content: @Composable () -> Unit) {
+@Composable fun BrujulaTheme(mode: ThemeMode = ThemeMode.DARK, amoled: Boolean = LookDefaults.AMOLED, accent: Accent = LookDefaults.accent, content: @Composable () -> Unit) {
     Familia.loadOnce(LocalContext.current)
     val dark = when (mode) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
     CompassColors.use(dark, amoled, accent)

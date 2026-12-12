@@ -18,6 +18,7 @@ import com.zirakusa.brujula.data.Sun
 import com.zirakusa.brujula.data.Fix
 import com.zirakusa.brujula.data.Heading
 import com.zirakusa.brujula.ui.theme.Accent
+import com.zirakusa.brujula.ui.theme.LookDefaults
 import com.zirakusa.brujula.ui.theme.ThemeMode
 
 enum class Page { COMPASS, LOCATION, CALIBRATION, SETTINGS, NODE_MAP }
@@ -59,9 +60,9 @@ class CompassState(
 
     var themeMode by mutableStateOf(prefs.getString(THEME, null)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.DARK)
         private set
-    var accent by mutableStateOf(prefs.getString(ACCENT, null)?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: Accent.ROJO)
+    var accent by mutableStateOf(prefs.getString(ACCENT, null)?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: LookDefaults.accent)
         private set
-    var amoled by mutableStateOf(prefs.getBoolean(AMOLED, true)); private set
+    var amoled by mutableStateOf(prefs.getBoolean(AMOLED, LookDefaults.AMOLED)); private set
     /** Direction names with 8 (Noroeste) or 16 (Nornoroeste) points. */
     var points by mutableIntStateOf(prefs.getInt(POINTS, 8).takeIf { it == 16 } ?: 8); private set
 
