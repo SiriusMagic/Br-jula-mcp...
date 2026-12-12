@@ -1,3 +1,16 @@
+# Brújula 0.8.0: diseño grafito, reglas de rumbo y altitud
+
+- **Nuevo aspecto:** fondo grafito (#0E0F12), tarjetas #1A1C20, punteros e indicadores en naranja (#FF5A1F) y lecturas
+  principales en blanco. Títulos y etiquetas con **Inter**, números y medidas con **JetBrains Mono** (las letras van
+  dentro de la app; sus licencias, en `assets/licenses`). La brújula y su lógica no cambian.
+- **Regla de altitud** a la derecha, graduada cada 2 m, con un triángulo naranja en tu altitud; y **regla de rumbo**
+  abajo, de 0° a 360°, con la marca naranja en tu rumbo (y la del destino, si vas a un lugar).
+- **Altitud grande** bajo la brújula y tarjetas de **Precisión**, **Fuente** y **Satélites** cuando hay posición.
+- **Horizontal:** brújula a la izquierda, lecturas en el centro, regla de altitud a la derecha y la de rumbo abajo,
+  sin solaparse.
+- De fábrica: tema oscuro grafito y acento naranja (se pueden cambiar en Ajustes como antes).
+- Sin herramienta MCP nueva: es solo dibujo; la altitud ya sale en los datos de ubicación.
+
 # Brújula 0.7.0: brújula horizontal
 
 - **Girar el teléfono:** en horizontal la brújula queda **centrada**, con el rumbo, el norte y la posición a un lado;
