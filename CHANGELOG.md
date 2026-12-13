@@ -1,3 +1,9 @@
+## Sin publicar
+
+- **Ubicación apagada:** si la ubicación del teléfono está apagada, «Ubicación sin internet» lo dice, con «Volver» y «Reintentar», en vez de quedarse buscando.
+- **Buscando satélites:** mientras llega la posición se ve la silueta de las coordenadas y los datos que vienen.
+- **Mis lugares vacío:** explica para qué sirven y trae el botón «Escribir coordenadas».
+
 # Brújula 0.8.0: diseño grafito, reglas de rumbo y altitud
 
 - **Nuevo aspecto:** fondo grafito (#0E0F12), tarjetas #1A1C20, punteros e indicadores en naranja (#FF5A1F) y lecturas

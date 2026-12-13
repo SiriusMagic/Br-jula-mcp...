@@ -43,6 +43,8 @@ class CompassState(
     var accuracy by mutableStateOf(Accuracy.HIGH); private set
     var fix by mutableStateOf<Fix?>(null); private set
     var locationAllowed by mutableStateOf(false)
+    /** The phone's location is turned off (no position will come until it is on); the activity checks it. */
+    var locationOff by mutableStateOf(false)
     var page by mutableStateOf(Page.COMPASS)
     /** Satellites used in the position and seen (GPS, no internet needed); null until the GPS answers. */
     var satellites by mutableStateOf<Pair<Int, Int>?>(null); private set

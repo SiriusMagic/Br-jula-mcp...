@@ -95,3 +95,11 @@ object Dms {
     fun isNorth(latitude: Double) = latitude >= 0
     fun isEast(longitude: Double) = longitude >= 0
 }
+
+/** What «Ubicación sin internet» shows: ask for the permission, the phone's location is off, still searching, or the position. */
+enum class LocationView { ASK, OFF, SEARCHING, READY;
+    companion object {
+        /** A position already known stays on screen even if the location was turned off afterwards. */
+        fun of(allowed: Boolean, off: Boolean, hasFix: Boolean) = when { !allowed -> ASK; hasFix -> READY; off -> OFF; else -> SEARCHING }
+    }
+}

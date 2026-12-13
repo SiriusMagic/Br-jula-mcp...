@@ -6,6 +6,7 @@ import com.zirakusa.brujula.data.Angles
 import com.zirakusa.brujula.data.Directions
 import com.zirakusa.brujula.data.Dms
 import com.zirakusa.brujula.data.Heading
+import com.zirakusa.brujula.data.LocationView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -74,5 +75,13 @@ class CompassMathTest {
         assertFalse(Accuracy.MEDIUM.needsCalibration); assertFalse(Accuracy.HIGH.needsCalibration)
         assertNull(Heading(10f, Accuracy.HIGH).trueDegrees)
         assertEquals(355f, Heading(10f, Accuracy.HIGH, declination = -15f).trueDegrees!!, 1e-4f)
+    }
+
+    /** «Ubicación sin internet»: permission first; a known position always shows; with the location off and none, it says so. */
+    @Test fun whatTheLocationPageShows() {
+        assertEquals(LocationView.ASK, LocationView.of(allowed = false, off = true, hasFix = true))
+        assertEquals(LocationView.READY, LocationView.of(allowed = true, off = true, hasFix = true))
+        assertEquals(LocationView.OFF, LocationView.of(allowed = true, off = true, hasFix = false))
+        assertEquals(LocationView.SEARCHING, LocationView.of(allowed = true, off = false, hasFix = false))
     }
 }

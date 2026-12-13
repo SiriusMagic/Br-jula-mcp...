@@ -29,6 +29,11 @@ class LocationWatcher(context: Context) : LocationListener {
     }
     @Volatile var latest: Fix? = null; private set
 
+    /** Whether the phone's location (GPS or network) is on; while it is off no position comes. Unknown counts as on. */
+    fun enabled(): Boolean = manager?.let { m ->
+        runCatching { m.isProviderEnabled(LocationManager.GPS_PROVIDER) || m.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(true)
+    } ?: true
+
     fun allowed() = granted(Manifest.permission.ACCESS_FINE_LOCATION) || granted(Manifest.permission.ACCESS_COARSE_LOCATION)
 
     fun start(user: Any) = synchronized(users) {
