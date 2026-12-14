@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Switch
@@ -31,16 +34,20 @@ import com.zirakusa.brujula.R
 import com.zirakusa.brujula.data.Directions
 import com.zirakusa.brujula.data.Dms
 import com.zirakusa.brujula.data.Geo
+import com.zirakusa.brujula.data.LocationView
 import com.zirakusa.brujula.data.Sun
 import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.ui.theme.CompassColors
+import com.zirakusa.familia.ui.FamiliaErrorState
+import com.zirakusa.familia.ui.FamiliaSkeleton
 import kotlin.math.roundToInt
 
 /**
  * «Ubicación sin internet»: the GPS position (it only needs to see the sky), how good it is, true north and the sun
  * worked out on the phone, and the saved places («Ir» makes the compass point there). [now] is the clock (tests fix it).
  */
-@Composable fun LocationScreen(state: CompassState, askLocation: () -> Unit, copy: (String) -> Unit, now: () -> Long, onBack: () -> Unit) {
+@Composable fun LocationScreen(state: CompassState, askLocation: () -> Unit, copy: (String) -> Unit, now: () -> Long,
+                               retry: () -> Unit = {}, onBack: () -> Unit) {
     var saving by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(CompassColors.Background).systemBarsPadding().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -49,11 +56,21 @@ import kotlin.math.roundToInt
         val fix = state.fix
         Group {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val view = LocationView.of(state.locationAllowed, state.locationOff, fix != null)
                 when {
-                    !state.locationAllowed -> Button(askLocation, colors = ButtonDefaults.buttonColors(CompassColors.Accent, CompassColors.OnAccent)) {
+                    view == LocationView.ASK -> Button(askLocation, colors = ButtonDefaults.buttonColors(CompassColors.Accent, CompassColors.OnAccent)) {
                         Text(stringResource(R.string.location_allow))
                     }
-                    fix == null -> Text(stringResource(R.string.location_searching_gps), color = CompassColors.Muted, fontSize = 16.sp)
+                    // Location off: no position will come, so say it, with «Volver» and «Reintentar» (after turning it on).
+                    view == LocationView.OFF -> FamiliaErrorState(onBack, title = stringResource(R.string.location_off_title),
+                        message = stringResource(R.string.location_off), icon = Icons.Outlined.LocationOff, onRetry = retry)
+                    // Searching: the words, and the shape of the coordinates that are coming.
+                    fix == null -> {
+                        Text(stringResource(R.string.location_searching_gps), color = CompassColors.Muted, fontSize = 16.sp)
+                        FamiliaSkeleton(Modifier.fillMaxWidth(.8f).height(28.dp))
+                        FamiliaSkeleton(Modifier.fillMaxWidth(.65f).height(14.dp))
+                        repeat(3) { FamiliaSkeleton(Modifier.fillMaxWidth().height(14.dp)) }
+                    }
                     else -> {
                         Text(Geo.decimal(fix.at), fontSize = 26.sp, fontWeight = FontWeight.Light)
                         Text("${Dms.format(fix.latitude)} ${stringResource(if (Dms.isNorth(fix.latitude)) R.string.north_short else R.string.south_short)}  " +

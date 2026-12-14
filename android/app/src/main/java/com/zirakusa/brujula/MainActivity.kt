@@ -58,7 +58,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 BackHandler(state.page != Page.COMPASS) { state.back() }
-                BrujulaApp(state, AppActions(askLocation = ::askLocation, openArka = ::openArka, copyText = ::copyCoordinates))
+                BrujulaApp(state, AppActions(askLocation = ::askLocation, openArka = ::openArka, copyText = ::copyCoordinates,
+                    retryLocation = { state.locationOff = !location.enabled(); location.restart() }))
             }
         }
     }
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
         compass.onField = state::onField
         compass.start(this)
         state.locationAllowed = location.allowed()
+        state.locationOff = !location.enabled()
         location.onFix = state::onFix
         location.onSatellites = state::onSatellites
         location.latest?.let(state::onFix)

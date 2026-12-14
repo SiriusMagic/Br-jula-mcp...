@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -25,6 +27,7 @@ import com.zirakusa.brujula.R
 import com.zirakusa.brujula.data.Geo
 import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.ui.theme.CompassColors
+import com.zirakusa.familia.ui.FamiliaEmptyState
 import kotlin.math.roundToInt
 
 /** «Mis lugares»: each with its distance and direction from here; «Ir» points the compass there. Coordinates can be typed. */
@@ -39,8 +42,8 @@ import kotlin.math.roundToInt
                 }
                 TextButton({ typing = true }) { Text(stringResource(R.string.place_type), color = CompassColors.Accent) }
             }
-            if (state.places.isEmpty()) Text(stringResource(R.string.places_empty), Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                color = CompassColors.Muted, fontSize = 14.sp)
+            if (state.places.isEmpty()) FamiliaEmptyState(Icons.Outlined.Place, stringResource(R.string.places_empty_title),
+                stringResource(R.string.places_empty), actionLabel = stringResource(R.string.place_type)) { typing = true }
             state.places.forEachIndexed { i, place ->
                 if (i > 0) HorizontalDivider(color = CompassColors.Chip)
                 val from = state.fix?.at

@@ -100,6 +100,22 @@ class ScreenshotsTest {
         compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-calibration-progress.png")
     }
 
+    /** «Estados y errores»: location off says so with «Volver» and «Reintentar»; no places says what they are for. */
+    @Test fun locationOffAndNoPlaces() {
+        prefs.edit().clear().commit()
+        val state = CompassState(prefs).apply { onHeading(Heading(10f, Accuracy.HIGH)); locationAllowed = true; locationOff = true; page = Page.LOCATION }
+        var retried = 0
+        compose.setContent { BrujulaTheme { BrujulaApp(state, com.zirakusa.brujula.ui.AppActions(retryLocation = { retried++ })) } }
+        compose.onNodeWithText("La ubicación del teléfono está apagada").assertExists()
+        compose.onNodeWithText("Volver").assertExists()
+        compose.onNodeWithText("Aún no hay lugares").performScrollTo().assertExists()
+        compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-location-off.png")
+        compose.onNodeWithText("Reintentar").performScrollTo().performClick()
+        assertEquals(1, retried)
+        state.locationOff = false                                     // turned on: searching, with the shape of what comes
+        compose.onNodeWithText("Buscando satélites…").assertExists()
+    }
+
     @Test fun askLocationPolitely() {
         val state = CompassState(prefs).apply { onHeading(Heading(3f, Accuracy.HIGH)) }
         var asked = 0

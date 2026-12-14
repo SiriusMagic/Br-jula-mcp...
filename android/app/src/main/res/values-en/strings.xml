@@ -139,4 +139,7 @@
     <string name="source_gps_short">GPS</string>
     <string name="heading_scale">Heading scale from 0 to 360 degrees</string>
     <string name="altitude_scale">Altitude scale</string>
+    <string name="places_empty_title">No places yet</string>
+    <string name="location_off_title">The phone\'s location is off</string>
+    <string name="location_off">Turn it on (swipe down › Location) and tap Try again. GPS needs no internet.</string>
 </resources>

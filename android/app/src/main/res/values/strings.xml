@@ -143,4 +143,7 @@
     <string name="source_gps_short">GPS</string>
     <string name="heading_scale">Regla de rumbo de 0 a 360 grados</string>
     <string name="altitude_scale">Regla de altitud</string>
+    <string name="places_empty_title">Aún no hay lugares</string>
+    <string name="location_off_title">La ubicación del teléfono está apagada</string>
+    <string name="location_off">Enciéndela (desliza desde arriba › Ubicación) y toca Reintentar. El GPS no necesita internet.</string>
 </resources>
