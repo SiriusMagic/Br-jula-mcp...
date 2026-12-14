@@ -1,4 +1,4 @@
-## Sin publicar
+# Brújula 0.8.1: estados y errores
 
 - **Ubicación apagada:** si la ubicación del teléfono está apagada, «Ubicación sin internet» lo dice, con «Volver» y «Reintentar», en vez de quedarse buscando.
 - **Buscando satélites:** mientras llega la posición se ve la silueta de las coordenadas y los datos que vienen.
