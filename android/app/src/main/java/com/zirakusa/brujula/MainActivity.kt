@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
         })
         state.hasCompass = compass.available
         state.hasBarometer = barometer.available
+        state.hasLevel = compass.hasAccelerometer
         state.feedback = ::haptic
         McpMode.load(this)
         setContent {

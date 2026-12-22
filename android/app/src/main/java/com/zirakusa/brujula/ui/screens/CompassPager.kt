@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,10 +40,13 @@ import kotlinx.coroutines.delay
 
 /**
  * The main screen: the top bar, then two pages side by side (swipe): the compass and the bubble level, with two dots
- * saying which one shows. «Brújula calibrada» appears under the top bar for 2 s when the calibration closed by itself.
+ * saying which one shows; Back on the level returns to the compass. «Brújula calibrada» appears under the top bar for 2 s when the calibration closed by itself.
  */
 @Composable fun CompassPager(state: CompassState, actions: AppActions, onSettings: () -> Unit) {
     val pager = rememberPagerState(pageCount = { 2 })
+    val scope = rememberCoroutineScope()
+    // Back on the level page returns to the compass page (the app only closes from the compass).
+    BackHandler(pager.currentPage != 0) { scope.launch { pager.animateScrollToPage(0) } }
     LaunchedEffect(state.calibratedNotice) { if (state.calibratedNotice) { delay(NOTICE_MS); state.dismissCalibrated() } }
     Box(Modifier.fillMaxSize().background(CompassColors.Background).systemBarsPadding()) {
         Column(Modifier.fillMaxSize()) {

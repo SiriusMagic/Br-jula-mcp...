@@ -74,6 +74,17 @@ data class Tilt(val x: Float, val y: Float, val z: Float) {
     companion object {
         const val LEVEL = 1.5f
         const val FULL = 20f
+
+        /**
+         * From the accelerometer (phone axes; at rest it reads «up» times g) to the screen's axes, for the screen's
+         * rotation in quarter turns (Surface.ROTATION_0…270 = 0…3). Only the accelerometer is needed: no magnetometer.
+         */
+        fun fromDevice(x: Float, y: Float, z: Float, rotation: Int) = when (rotation) {
+            1 -> Tilt(y, -x, z)
+            2 -> Tilt(-x, -y, z)
+            3 -> Tilt(-y, x, z)
+            else -> Tilt(x, y, z)
+        }
     }
 }
 

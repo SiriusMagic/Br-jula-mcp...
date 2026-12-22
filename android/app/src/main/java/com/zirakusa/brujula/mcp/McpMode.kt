@@ -58,10 +58,19 @@ class LiveCompass(private val compass: CompassSensor, private val location: Loca
     override fun saved() = places()
     override fun locked() = lockedHeading()
     override val hasBarometer get() = barometer?.available == true
+    override val hasLevel get() = compass.hasAccelerometer
 
+    /** From the accelerometer alone: works without a magnetometer. */
     override suspend fun tilt(): Tilt? {
-        compass.latestTilt?.takeIf { now() - compass.latestAt < FRESH_MS }?.let { return it }
-        return wake()?.let { compass.latestTilt }
+        compass.latestTilt?.takeIf { now() - compass.latestTiltAt < FRESH_MS }?.let { return it }
+        if (!compass.hasAccelerometer) return null
+        val user = Any()
+        val since = now()
+        compass.start(user)
+        try {
+            repeat(WAIT_STEPS) { delay(100); if (compass.latestTiltAt > since) { delay(SETTLE_MS); return compass.latestTilt } }
+            return null
+        } finally { compass.stop(user) }
     }
 
     override suspend fun pressure(): Float? {

@@ -27,8 +27,8 @@ import com.zirakusa.brujula.ui.theme.CompassColors
  * The dial: a mark every 2°, a longer one every 30° with its number outside, the letters
  * N (with a small triangle in the accent) E S O inside, all turning with the heading so north stays north. The accent line
  * at the top stays still: it is where the phone points. Optional: the sun (yellow) and the place of «Ir a» (green arrow),
- * as directions in the same frame as [heading]. With a [locked] heading, a small ring marks it on the dial and an arc
- * joins it to the top line ([arc] colour: how far off). In the middle, the level: a fixed cross in a ring and the bubble
+ * as directions in the same frame as [heading]. With a [locked] heading, a bar and a dot mark it on the ring of marks and
+ * an arc along that ring joins it to the top line ([arc] colour: how far off). In the middle, the level: a fixed cross in a ring and the bubble
  * ([bubble], -1…1 on each axis), green when [level].
  */
 @Composable fun Dial(heading: Float, letters: List<String>, modifier: Modifier = Modifier, target: Float? = null, sun: Float? = null,
@@ -39,6 +39,8 @@ import com.zirakusa.brujula.ui.theme.CompassColors
     val accent = CompassColors.Accent
     val muted = CompassColors.Muted
     val guide = CompassColors.Guide
+    val sunColor = CompassColors.Sun
+    val goal = CompassColors.Goal
     val numbers = remember(measurer) {
         (0 until 360 step 30).map { measurer.measure(it.toString(), TextStyle(fontSize = 14.sp)) }
     }
@@ -62,21 +64,29 @@ import com.zirakusa.brujula.ui.theme.CompassColors
             val half = 7.dp.toPx()
             drawPath(Path().apply { moveTo(c.x, tip); lineTo(c.x - half, tip + half * 1.5f); lineTo(c.x + half, tip + half * 1.5f); close() }, accent)
             // The sun, where it is now: north without trusting the magnetometer.
-            sun?.let { rotate(it, c) { drawCircle(SUN, 9.dp.toPx(), Offset(c.x, c.y - r * 0.64f)); drawCircle(SUN.copy(alpha = .3f), 15.dp.toPx(), Offset(c.x, c.y - r * 0.64f)) } }
+            sun?.let { rotate(it, c) { drawCircle(sunColor, 9.dp.toPx(), Offset(c.x, c.y - r * 0.64f)); drawCircle(sunColor.copy(alpha = .3f), 15.dp.toPx(), Offset(c.x, c.y - r * 0.64f)) } }
             // «Ir a»: a big arrow towards the chosen place.
             target?.let {
                 rotate(it, c) {
                     val t = c.y - r * 0.70f; val w = 13.dp.toPx()
-                    drawPath(Path().apply { moveTo(c.x, t - w * 0.6f); lineTo(c.x - w, t + w * 1.4f); lineTo(c.x, t + w * 0.8f); lineTo(c.x + w, t + w * 1.4f); close() }, GOAL)
+                    drawPath(Path().apply { moveTo(c.x, t - w * 0.6f); lineTo(c.x - w, t + w * 1.4f); lineTo(c.x, t + w * 0.8f); lineTo(c.x + w, t + w * 1.4f); close() }, goal)
                 }
             }
-            // The locked heading: a ring on the arc's radius that turns with the dial.
-            locked?.let { rotate(it, c) { drawCircle(arc, 7.dp.toPx(), Offset(c.x, c.y - r * ARC), style = Stroke(3.dp.toPx())) } }
+            // The locked heading: a bar across the ring of marks and a dot on it, turning with the dial.
+            locked?.let {
+                rotate(it, c) {
+                    drawLine(arc, Offset(c.x, c.y - r * 0.92f), Offset(c.x, c.y - r * 0.70f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+                    drawCircle(arc, 5.dp.toPx(), Offset(c.x, c.y - r * ARC))
+                }
+            }
         }
+        // The deviation: an arc along the ring of marks, from the top line (where the phone points) to the lock.
         locked?.let {
             val off = Angles.diff(heading, it)
-            drawArc(arc, -90f, off, useCenter = false, topLeft = Offset(c.x - r * ARC, c.y - r * ARC), size = Size(r * ARC * 2, r * ARC * 2),
-                style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+            val box = Size(r * ARC * 2, r * ARC * 2)
+            val corner = Offset(c.x - r * ARC, c.y - r * ARC)
+            drawArc(arc.copy(alpha = 0.25f), -90f, off, useCenter = false, topLeft = corner, size = box, style = Stroke(r * 0.14f))
+            drawArc(arc, -90f, off, useCenter = false, topLeft = corner, size = box, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
         }
         bubble?.let { (bx, by) -> levelCross(r, bx, by, if (level) guide else muted, tick) }
         drawLine(accent, Offset(c.x, c.y - r * 0.995f), Offset(c.x, c.y - r * 0.70f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
@@ -98,10 +108,8 @@ private fun DrawScope.levelCross(r: Float, bx: Float, by: Float, bubbleColor: Co
     drawCircle(bubbleColor, dot, at, style = Stroke(2.dp.toPx()))
 }
 
-/** Radius (share of the dial's) of the lock's ring and the deviation arc, just inside the marks. */
-private const val ARC = 0.68f
-private val SUN = Color(0xFFFFC53D)
-private val GOAL = Color(0xFF34C759)
+/** Radius (share of the dial's) of the lock's dot and the deviation arc: the middle of the ring of marks. */
+private const val ARC = 0.81f
 
 /** Text centred on the vertical through the dial's centre, its middle at [y] (the canvas is turned around it first). */
 private fun DrawScope.centred(layout: TextLayoutResult, color: Color, y: Float) =

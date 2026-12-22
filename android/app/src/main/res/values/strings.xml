@@ -177,4 +177,5 @@
     <string name="location_turn_on">Activar ubicación</string>
     <string name="ticks">Vibrar cada 30°</string>
     <string name="ticks_hint">Un toque suave al pasar por 0°, 30°, 60°… Sigue el ajuste de vibración al tocar del teléfono.</string>
+    <string name="no_accelerometer">Este teléfono no tiene acelerómetro: el nivel no puede funcionar.</string>
 </resources>

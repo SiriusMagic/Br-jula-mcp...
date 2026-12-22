@@ -41,7 +41,7 @@ import java.util.Locale
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
         Text(stringResource(R.string.level_title), fontFamily = CompassFonts.Label, fontSize = 22.sp, color = CompassColors.Text)
         if (t == null) {
-            Text(stringResource(if (state.hasCompass) R.string.level_waiting else R.string.no_compass), color = CompassColors.Muted,
+            Text(stringResource(if (state.hasLevel) R.string.level_waiting else R.string.no_accelerometer), color = CompassColors.Muted,
                 fontSize = 15.sp, textAlign = TextAlign.Center)
             return@Column
         }

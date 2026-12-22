@@ -188,17 +188,39 @@ class ScreenshotsTest {
         compose.onNodeWithText("Inclinado 3°", substring = true).assertExists()
         compose.onNode(hasClickLabel("Fijar el rumbo")).performClick()
         assertEquals(100f, state.locked!!, 0f)
-        state.onHeading(Heading(115f, Accuracy.HIGH)); state.onTilt(com.zirakusa.brujula.data.Tilt(0f, 0f, 1f))
-        compose.onNodeWithText("15° a la derecha").assertExists()
+        state.onHeading(Heading(140f, Accuracy.HIGH)); state.onTilt(com.zirakusa.brujula.data.Tilt(0f, 0f, 1f))
+        compose.onNodeWithText("40° a la derecha").assertExists()
         compose.onNodeWithText("Nivelado: la lectura es más exacta").assertExists()
         compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-locked.png")
-        compose.onNodeWithText("115°").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("140°").performTouchInput { swipeLeft() }
         compose.onNodeWithText("Nivel de burbuja").assertIsDisplayed()
         compose.onNodeWithText("Nivelado").assertExists()
         compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-level.png")
         state.onTilt(com.zirakusa.brujula.data.Tilt(0.1f, 1f, 0f))                         // standing on its edge
         compose.onNodeWithText("Borde").assertExists()
         compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-level-upright.png")
+        androidx.test.espresso.Espresso.pressBack()                                       // Back on the level: to the compass
+        compose.waitForIdle()
+        compose.onNodeWithText("Rumbo fijado 100°", substring = true).assertIsDisplayed()
+        assertEquals(Page.COMPASS, state.page)
+    }
+
+    /** A phone without a magnetometer still has the level (accelerometer only). */
+    @Test fun levelWithoutMagnetometer() {
+        prefs.edit().clear().commit()
+        val state = CompassState(prefs).apply { hasCompass = false; onTilt(com.zirakusa.brujula.data.Tilt(0f, 0f, 1f)) }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithText("Este teléfono no tiene brújula (magnetómetro).").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Nivelado").assertIsDisplayed()
+    }
+
+    /** Without an accelerometer the level says so instead of waiting forever. */
+    @Test fun noAccelerometerIsSaid() {
+        prefs.edit().clear().commit()
+        val state = CompassState(prefs).apply { hasCompass = false; hasLevel = false }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithText("Este teléfono no tiene brújula (magnetómetro).").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Este teléfono no tiene acelerómetro: el nivel no puede funcionar.").assertIsDisplayed()
     }
 
     /** No barometer is said plainly; the phone's location off offers «Activar ubicación»; «Brújula calibrada» shows. */

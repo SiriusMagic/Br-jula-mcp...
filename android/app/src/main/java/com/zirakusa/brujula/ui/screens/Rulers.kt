@@ -32,6 +32,7 @@ import kotlin.math.roundToInt
     val muted = CompassColors.Muted
     val tick = CompassColors.Tick
     val accent = CompassColors.Accent
+    val goal = CompassColors.Goal
     Canvas(modifier.semantics { contentDescription = description }) {
         val pad = 18.dp.toPx()
         val width = size.width - 2 * pad
@@ -48,7 +49,7 @@ import kotlin.math.roundToInt
                 drawText(layout, muted, Offset(x(m.value.toFloat()) - layout.size.width / 2f, base + 5.dp.toPx()))
             }
         }
-        target?.let { t -> drawLine(GOAL, Offset(x(Scales.headingFraction(t) * 360f), base - 16.dp.toPx()),
+        target?.let { t -> drawLine(goal, Offset(x(Scales.headingFraction(t) * 360f), base - 16.dp.toPx()),
             Offset(x(Scales.headingFraction(t) * 360f), base), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round) }
         heading?.let { h ->
             val at = x(Scales.headingFraction(h) * 360f)
@@ -96,4 +97,3 @@ import kotlin.math.roundToInt
 /** «2.817» con el separador de miles del idioma del teléfono. */
 fun altitudeText(metres: Double): String = NumberFormat.getIntegerInstance().format(metres.roundToInt())
 
-private val GOAL = Color(0xFF34C759)

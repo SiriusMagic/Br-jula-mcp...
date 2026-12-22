@@ -46,6 +46,8 @@ class CompassState(
     var heading by mutableFloatStateOf(0f); private set
     var hasReading by mutableStateOf(false); private set
     var hasCompass by mutableStateOf(true)
+    /** The phone has an accelerometer: the level works (it needs no magnetometer). */
+    var hasLevel by mutableStateOf(true)
     var accuracy by mutableStateOf(Accuracy.HIGH); private set
     var fix by mutableStateOf<Fix?>(null); private set
     var locationAllowed by mutableStateOf(false)

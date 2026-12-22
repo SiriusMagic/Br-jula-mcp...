@@ -62,6 +62,15 @@ class InstrumentsTest {
         assertEquals(-1f, Tilt(-0.7f, 0.7f, 0f).bar, 1e-3f)   // 45° over: the bubble stays at the end
     }
 
+    /** The accelerometer's axes turned to the screen's for each rotation (quarter turns). */
+    @Test fun tiltFromTheAccelerometerFollowsTheScreen() {
+        assertEquals(Tilt(1f, 2f, 9f), Tilt.fromDevice(1f, 2f, 9f, 0))
+        assertEquals(Tilt(2f, -1f, 9f), Tilt.fromDevice(1f, 2f, 9f, 1))
+        assertEquals(Tilt(-1f, -2f, 9f), Tilt.fromDevice(1f, 2f, 9f, 2))
+        assertEquals(Tilt(-2f, 1f, 9f), Tilt.fromDevice(1f, 2f, 9f, 3))
+        assertTrue(Tilt.fromDevice(0f, 0f, 9.81f, 1).level)
+    }
+
     @Test fun barometricAltitude() {
         assertEquals(0f, Barometer.altitude(1013.25f), 0.01f)
         assertEquals(110.9f, Barometer.altitude(1000f), 0.5f)

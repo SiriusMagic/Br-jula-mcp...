@@ -39,9 +39,13 @@ object LookDefaults {
     const val AMOLED = false
 }
 
-/** The app's colours for one mode. [tick] is the dial's small marks, [mark] the long ones. */
+/**
+ * The app's colours for one mode. [tick] is the dial's small marks. [ok] says «good» (level, on course, calibrated),
+ * [goal] is the «Ir a» arrow and [sun] the sun on the dial: each picked to read on this mode's background.
+ */
 data class Palette(val background: Color, val card: Color, val raised: Color, val chip: Color, val text: Color, val muted: Color,
-    val tick: Color, val light: Boolean)
+    val tick: Color, val light: Boolean, val ok: Color = Color(0xFF3DD68C), val goal: Color = Color(0xFF2EC4B6),
+    val sun: Color = Color(0xFFFFC247))
 
 private val Amoled = Palette(Color(0xFF000000), Color(0xFF1C1C1E), Color(0xFF2A2A2C), Color(0xFF2C2C2E), Color(0xFFF2F2F2),
     Color(0xFF9A9A9E), Color(0xFF6E6E73), light = false)
@@ -49,7 +53,7 @@ private val Amoled = Palette(Color(0xFF000000), Color(0xFF1C1C1E), Color(0xFF2A2
 private val Dark = Amoled.copy(background = Color(0xFF0E0F12), card = Color(0xFF1A1C20), raised = Color(0xFF22252A),
     chip = Color(0xFF2A2D33), text = Color(0xFFFFFFFF), muted = Color(0xFF8E9199), tick = Color(0xFF5A5D66))
 private val Light = Palette(Color(0xFFF5F5F7), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFE9E9EC), Color(0xFF151515),
-    Color(0xFF7C7C80), Color(0xFFA8A8AE), light = true)
+    Color(0xFF7C7C80), Color(0xFFA8A8AE), light = true, ok = Color(0xFF12855A), goal = Color(0xFF0B7F78), sun = Color(0xFFC98A00))
 
 /**
  * The global theme, like Notas: every screen reads its colours here; they follow Ajustes › Temas (state, so a change
@@ -70,8 +74,12 @@ object CompassColors {
     val Accent: Color get() = Familia.accent(chosen.color)
     val OnAccent: Color get() = Familia.onAccent(chosen.color, chosen.ink)
     val Danger = Color(0xFFFF6B6B)
-    /** The figure-8 on «Calibrar la Brújula», as on the phone's compass. */
-    val Guide = Color(0xFF34C759)
+    /** «Good»: the level, on course, «Brújula calibrada» and the figure-8 of «Calibrar» (the family's mint, darker in light). */
+    val Guide get() = palette.ok
+    /** The «Ir a» arrow on the dial and the rulers. */
+    val Goal get() = palette.goal
+    /** The sun on the dial. */
+    val Sun get() = palette.sun
     val isLight get() = palette.light
 
     /** Changes only what differs, so painting with the same theme never asks for another frame. */

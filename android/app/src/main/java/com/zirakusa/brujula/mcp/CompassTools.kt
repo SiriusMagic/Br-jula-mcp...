@@ -40,6 +40,8 @@ interface CompassData {
     /** Where «up» points in the screen's axes, waiting a moment for the sensor if the screen is closed. */
     suspend fun tilt(): Tilt? = null
     val hasBarometer: Boolean get() = false
+    /** The phone has an accelerometer, all the level needs (no magnetometer). */
+    val hasLevel: Boolean get() = false
     /** Air pressure in hPa, waiting a moment for the barometer if the screen is closed. */
     suspend fun pressure(): Float? = null
     fun now(): Long = System.currentTimeMillis()
@@ -134,7 +136,7 @@ object CompassTools {
     }
 
     private suspend fun level(data: CompassData): JSONObject {
-        if (!data.hasCompass) throw ToolFailure("NO_SENSOR", "This phone has no motion sensors for the level.")
+        if (!data.hasLevel) throw ToolFailure("NO_SENSOR", "This phone has no accelerometer, which the level needs.")
         val t = data.tilt() ?: throw ToolFailure("NO_READING", "The sensors gave no reading. Try again in a moment.")
         return JSONObject().put("pitch", round(t.pitch.toDouble(), 1)).put("roll", round(t.roll.toDouble(), 1))
             .put("from_flat", round(t.fromFlat.toDouble(), 1)).put("upright", t.upright)

@@ -34,6 +34,7 @@ class McpTest {
         var level: com.zirakusa.brujula.data.Tilt? = com.zirakusa.brujula.data.Tilt(0f, 0f, 1f)
         override suspend fun tilt() = level
         override var hasBarometer = true
+        override var hasLevel = true
         var hpa: Float? = 1000f
         override suspend fun pressure() = hpa
         override suspend fun heading() = reading
@@ -167,7 +168,20 @@ class McpTest {
         data.reading = null
         assertEquals("NO_READING", code("compass_deviation"))
         data.hasCompass = false
-        assertEquals("NO_SENSOR", code("compass_level")); assertEquals("NO_SENSOR", code("compass_deviation"))
+        assertEquals("NO_SENSOR", code("compass_deviation"))
+        assertEquals("NO_READING", code("compass_level"))                                  // no magnetometer: the level still asks the sensor
+    }
+
+    /** The level needs only the accelerometer: it answers on a phone without a magnetometer, and says so when there is none. */
+    @Test fun levelWithoutMagnetometer() {
+        data.hasCompass = false
+        assertEquals("NO_SENSOR", code("compass_heading"))
+        assertTrue(ok("compass_level").getBoolean("level"))
+        data.hasLevel = false
+        val t = tool("compass_level", JSONObject())
+        assertTrue(t.optBoolean("isError"))
+        val err = t.getJSONObject("structuredContent").getJSONObject("error")
+        assertEquals("NO_SENSOR", err.getString("code")); assertTrue(err.getString("message").contains("accelerometer"))
     }
 
     @Test fun badArgumentsAreRefused() {

@@ -25,6 +25,8 @@ class CompassSensor(context: Context) : SensorEventListener {
 
     /** False on phones without a magnetometer: no compass at all. */
     val available get() = magnetometer != null && (rotationVector != null || accelerometer != null)
+    /** The level only needs this: it works on phones without a magnetometer too. */
+    val hasAccelerometer get() = accelerometer != null
     val source get() = if (rotationVector != null) "rotation_vector" else "accelerometer_magnetometer"
 
     /** The screen's rotation (Surface.ROTATION_*), read on every reading; the activity sets it. */
@@ -39,6 +41,7 @@ class CompassSensor(context: Context) : SensorEventListener {
     @Volatile var latest: Heading? = null; private set
     @Volatile var latestAt = 0L; private set
     @Volatile var latestTilt: Tilt? = null; private set
+    @Volatile var latestTiltAt = 0L; private set
     @Volatile var accuracy = Accuracy.UNRELIABLE; private set
     val running get() = synchronized(users) { users.isNotEmpty() }
 
@@ -56,8 +59,9 @@ class CompassSensor(context: Context) : SensorEventListener {
         if (!users.add(user) || users.size > 1 || manager == null) return@synchronized
         filter.reset()
         magnetometer?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-        if (rotationVector != null) manager.registerListener(this, rotationVector, SensorManager.SENSOR_DELAY_UI)
-        else accelerometer?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+        if (magnetometer != null) rotationVector?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+        // Always heard when present: the level (and, without a rotation vector, the heading).
+        accelerometer?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
     }
 
     fun stop(user: Any) = synchronized(users) {
@@ -77,7 +81,12 @@ class CompassSensor(context: Context) : SensorEventListener {
     override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
             Sensor.TYPE_ROTATION_VECTOR -> SensorManager.getRotationMatrixFromVector(matrix, event.values)
-            Sensor.TYPE_ACCELEROMETER -> { lowPass(event.values, gravity, haveGravity); haveGravity = true; if (!fused()) return }
+            Sensor.TYPE_ACCELEROMETER -> {
+                lowPass(event.values, gravity, haveGravity); haveGravity = true
+                val tilt = Tilt.fromDevice(gravity[0], gravity[1], gravity[2], quarterTurns())
+                latestTilt = tilt; latestTiltAt = System.currentTimeMillis(); onTilt(tilt)
+                if (magnetometer == null || rotationVector != null || !fused()) return
+            }
             // With a rotation vector the magnetometer is only heard for its accuracy.
             Sensor.TYPE_MAGNETIC_FIELD -> { noteAccuracy(event.accuracy); onField(event.values[0], event.values[1], event.values[2]); lowPass(event.values, field, haveField); haveField = true; if (rotationVector != null || !fused()) return }
             else -> return
@@ -98,11 +107,12 @@ class CompassSensor(context: Context) : SensorEventListener {
         SensorManager.getOrientation(remapped, angles)
         val degrees = filter.update(Angles.wrap(Math.toDegrees(angles[0].toDouble()).toFloat()))
         val heading = Heading(degrees, accuracy)
-        // Row 3 of the rotation matrix is the world's «up» in the (screen-turned) phone axes.
-        val tilt = Tilt(remapped[6], remapped[7], remapped[8])
-        latest = heading; latestTilt = tilt; latestAt = System.currentTimeMillis()
+        latest = heading; latestAt = System.currentTimeMillis()
         onHeading(heading)
-        onTilt(tilt)
+    }
+
+    private fun quarterTurns() = when (displayRotation()) {
+        Surface.ROTATION_90 -> 1; Surface.ROTATION_180 -> 2; Surface.ROTATION_270 -> 3; else -> 0
     }
 
     private fun lowPass(input: FloatArray, output: FloatArray, warm: Boolean) {

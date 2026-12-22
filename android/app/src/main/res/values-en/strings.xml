@@ -173,4 +173,5 @@
     <string name="location_turn_on">Turn on location</string>
     <string name="ticks">Vibrate every 30°</string>
     <string name="ticks_hint">A light tap when passing 0°, 30°, 60°… Follows the phone\'s touch vibration setting.</string>
+    <string name="no_accelerometer">This phone has no accelerometer: the level cannot work.</string>
 </resources>
