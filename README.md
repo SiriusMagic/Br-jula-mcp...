@@ -1,22 +1,30 @@
 # Brújula MCP
 
-Brújula Android con el aspecto de la brújula del teléfono (fondo negro, esfera que gira, grados grandes y
+Brújula Android con el diseño grafito de la familia (esfera que gira, grados grandes, nivel, barómetro y
 coordenadas). La meta del proyecto es que una IA (Claude, ChatGPT…) pueda **leer el rumbo y la ubicación** del teléfono
 por MCP, igual que Stone, Luma, Calculadora y Notas.
 
-## Estado (0.8.0)
+## Estado (1.0.0)
 
+> **Desde 0.8.1 hay que desinstalar una vez:** la clave de firma cambió; los ajustes y lugares guardados se pierden.
+
+- Lectura grande: grados, punto cardinal corto (N, NE, ONO…) y nombre completo (8 o 16 puntos).
 - Esfera dibujada a mano: marcas cada 2°, números cada 30°, N (con triángulo de color), E, S, O y la línea fija arriba.
-- Rumbo en palabras (8 o 16 puntos: «Noroeste», «Nornoroeste») y grados en el centro.
-- Latitud y longitud en grados, minutos y segundos, si permites la ubicación (opcional; sin servicios de Google).
-- Sensor de vector de rotación (o acelerómetro + magnetómetro), suavizado y según el giro de la pantalla.
-- «Calibrar la Brújula»: aparece sola cuando la precisión baja y se va sola cuando vuelve a ser alta.
-- Ajustes: Temas (Sistema, Claro, Oscuro, negro puro AMOLED y color de acento), Rumbos, Conexión IPC con Gateway Hub, Calibrar y versión.
-- **Conexión IPC con Gateway Hub** (solo lectura): `compass_heading` y `compass_location`. Mismo canal IPC con Gateway Hub (`compass_`) que los
-  demás.
-- Sin permiso de internet; sin anuncios ni copias en la nube.
+- **Toca la esfera para fijar el rumbo:** un arco de color y «15° a la derecha» muestran cuánto te desvías; otro toque lo suelta.
+- **Nivel en la esfera** (cruz y burbuja, verde cuando está nivelado) y **nivel de burbuja** en la segunda página (desliza).
+- **Presión atmosférica** en hPa y altitud estimada con la fórmula barométrica estándar; si no hay barómetro, lo dice.
+- Latitud y longitud en grados, minutos y segundos, si permites la ubicación (opcional; GPS de Android, sin servicios de
+  Google). Si la ubicación del teléfono está apagada, «Activar ubicación» abre sus ajustes. Solo coordenadas: el nombre
+  de la ciudad necesitaría internet (ver ROADMAP).
+- Norte verdadero con el modelo magnético del teléfono, «Ubicación sin internet», Mis lugares y mapa de nodos.
+- «Calibrar la Brújula» aparece sola cuando la precisión baja; al terminar, aviso «Brújula calibrada» y vibración.
+- Ajustes: Rumbos, «Vibrar cada 30°» (apagado), Calibrar y los de la familia (Temas, Idioma, Conexión IPC con Gateway Hub…).
+- Disposición lado a lado en horizontal y en pantallas de 600 dp o más.
+- **Conexión IPC con Gateway Hub** (solo lectura): `compass_heading`, `compass_location`, `compass_points`,
+  `compass_route`, `compass_deviation`, `compass_level` y `compass_pressure`.
+- Sin permiso de internet; sin anuncios, telemetría ni copias en la nube. Licencia Apache 2.0 (`LICENSE`).
 
-APK: [`android/Brujula-0.8.0.apk`](android/Brujula-0.8.0.apk) (`com.zirakusa.brujula`, firmado como Stone y Gateway Hub).
+APK: [`android/Brujula-1.0.0.apk`](android/Brujula-1.0.0.apk) (`com.zirakusa.brujula`, firmado como Stone y Gateway Hub).
 
 ## Compilar y probar
 

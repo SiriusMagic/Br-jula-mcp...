@@ -1,3 +1,51 @@
+# Brújula 1.0.0: rumbo fijado, nivel y barómetro
+
+> **Actualizar desde 0.8.1 necesita desinstalar una vez:** la clave de firma cambió, así que Android no deja instalar
+> 1.0.0 encima. Desinstala Brújula 0.8.1 e instala esta; los ajustes, los lugares guardados y el tema se pierden
+> (vuelven los de fábrica).
+
+- **Fijar el rumbo con un toque:** toca en cualquier parte de la esfera y el rumbo de ese momento queda fijado (un
+  anillo lo marca en la esfera); otro toque lo suelta. Un **arco de color** une la línea de arriba con el rumbo fijado y
+  debajo se lee la desviación: «15° a la derecha», «8° a la izquierda» o «En el rumbo fijado» (verde, a 2° o menos).
+  Cruza el norte por el camino corto (350° → 10° son 20°). Se recuerda al cerrar la app.
+- **Nivel en la esfera:** en el centro, una cruz en un anillo y una burbuja que flota hacia el lado más alto. Verde
+  cuando el teléfono está nivelado (1,5° o menos) con «Nivelado: la lectura es más exacta»; si no, «Inclinado 8°: ponlo
+  plano para más exactitud».
+- **Lectura grande:** los grados en grande con el punto cardinal corto en el color de acento (N, NE, ONO…) y el nombre
+  completo debajo. Las coordenadas en grados, minutos y segundos siguen debajo cuando diste permiso de ubicación.
+- **Nivel de burbuja (desliza a la izquierda):** segunda página con un nivel redondo (X e Y en grados) que se vuelve un
+  nivel recto al poner el teléfono de canto (ángulo del borde). Dos puntos abajo dicen en qué página estás.
+- **Presión atmosférica:** si el teléfono tiene barómetro, la presión en hPa y la **altitud estimada** con la fórmula
+  barométrica estándar (1013,25 hPa al nivel del mar; el clima la mueve decenas de metros, y así se dice). Si no lo
+  tiene: «Este teléfono no tiene barómetro». No necesita permiso.
+- **«Brújula calibrada»:** cuando la calibración se cierra sola aparece el aviso 2 s y el teléfono vibra.
+- **Activar ubicación:** con el permiso dado pero la ubicación del teléfono apagada, la tarjeta lo dice y «Activar
+  ubicación» abre los ajustes de ubicación de Android.
+- **Ajustes › «Vibrar cada 30°»** (apagado de fábrica): un toque suave al pasar por 0°, 30°, 60°…, una sola vez por
+  marca aunque el pulso tiemble en el borde.
+- **Pantallas anchas:** a partir de 600 dp de ancho (tabletas, plegables abiertos) se usa la disposición lado a lado,
+  también en vertical.
+- Las vibraciones usan la respuesta háptica del sistema: sin permiso nuevo y respetan «vibrar al tocar» del teléfono.
+- Privacidad y licencias propias de Brújula en Ajustes › Sobre Brújula (mencionan el barómetro; sin relay ni internet).
+  Archivo `LICENSE` (Apache 2.0) en el repositorio.
+
+**Herramientas para Arka (solo lectura, con su prueba en `McpTest`):**
+- `compass_deviation`: el rumbo fijado (magnético y verdadero), el actual y la desviación con signo, en grados enteros
+  y el lado (`left`, `right`, `on_course`); `locked=false` si no hay nada fijado. Fijar o soltar solo se hace en el
+  teléfono. Arka: «¿cuánto me he desviado del rumbo?», «¿qué rumbo fijé en la brújula?».
+- `compass_level`: cabeceo, alabeo, grados desde plano, si está de canto (y el ángulo del borde) y si está nivelado.
+  Arka: «¿está nivelado el teléfono?», «¿cuánto está inclinada la mesa?».
+- `compass_pressure`: presión en hPa y altitud estimada con la fórmula barométrica; `NO_SENSOR` sin barómetro.
+  Arka: «¿qué presión atmosférica hay?», «¿a qué altitud estoy según el barómetro?».
+
+**Sin herramienta MCP (y por qué):** la lectura grande (los datos ya salen en `compass_heading` y `compass_location`),
+el arco y la página de nivel (son dibujo de lo que dan `compass_deviation` y `compass_level`), «Brújula calibrada»
+(`compass_heading` ya dice `calibrating`), «Activar ubicación» (abre un ajuste del sistema; Arka no cambia nada;
+`compass_location` ya da `NO_FIX`), la vibración cada 30° y la disposición ancha (solo interfaz, no aportan datos).
+
+**No probado en un teléfono real:** el barómetro, la vibración háptica, el nivel con los sensores reales y la
+disposición en tableta solo se probaron con pruebas unitarias, Robolectric y capturas.
+
 # Brújula 0.8.1: estados y errores
 
 - **Ubicación apagada:** si la ubicación del teléfono está apagada, «Ubicación sin internet» lo dice, con «Volver» y «Reintentar», en vez de quedarse buscando.
