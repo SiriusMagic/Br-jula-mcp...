@@ -29,6 +29,13 @@ class McpTest {
         var points = listOf(com.zirakusa.brujula.data.Place("Coche", com.zirakusa.brujula.data.LatLon(-3.6054, -79.0853)),
             com.zirakusa.brujula.data.Place("Mirador", com.zirakusa.brujula.data.LatLon(-3.6054, -79.0843)))
         override fun saved() = points
+        var lock: Float? = 280f
+        override fun locked() = lock
+        var level: com.zirakusa.brujula.data.Tilt? = com.zirakusa.brujula.data.Tilt(0f, 0f, 1f)
+        override suspend fun tilt() = level
+        override var hasBarometer = true
+        var hpa: Float? = 1000f
+        override suspend fun pressure() = hpa
         override suspend fun heading() = reading
         override fun place() = where
         override fun now() = 1_763_000_042_000
@@ -51,7 +58,8 @@ class McpTest {
 
     @Test fun toolsListIsReadOnly() {
         val tools = rpc(reader, "tools/list").getJSONObject("result").getJSONArray("tools")
-        assertEquals(listOf("compass_heading", "compass_location", "compass_points", "compass_route"), (0 until tools.length()).map { tools.getJSONObject(it).getString("name") })
+        assertEquals(listOf("compass_heading", "compass_location", "compass_points", "compass_route", "compass_deviation",
+            "compass_level", "compass_pressure"), (0 until tools.length()).map { tools.getJSONObject(it).getString("name") })
         (0 until tools.length()).forEach { assertTrue(tools.getJSONObject(it).getJSONObject("annotations").getBoolean("readOnlyHint")) }
         val init = rpc(reader, "initialize").getJSONObject("result")
         assertEquals("brujula", init.getJSONObject("serverInfo").getString("name"))
@@ -113,6 +121,53 @@ class McpTest {
         assertEquals("NOT_FOUND", code("compass_route"))
         data.points = emptyList()
         assertEquals(0, ok("compass_points").getInt("count"))
+    }
+
+    /** The heading locked on the dial and how far the phone is from it (crossing north the short way). */
+    @Test fun deviationFromTheLock() {
+        val d = ok("compass_deviation")
+        assertTrue(d.getBoolean("locked")); assertEquals(280.0, d.getDouble("locked_degrees"), 1e-9)
+        assertEquals(8.0, d.getDouble("deviation_degrees"), 0.05); assertEquals("right", d.getString("side"))
+        assertEquals(276.5, d.getDouble("locked_true_degrees"), 1e-9); assertEquals(288.0, d.getDouble("current_degrees"), 1e-9)
+        data.lock = 10f; data.reading = Heading(355f, Accuracy.HIGH)
+        val left = ok("compass_deviation")
+        assertEquals(-15.0, left.getDouble("deviation_degrees"), 1e-9); assertEquals(15, left.getInt("deviation_whole"))
+        assertEquals("left", left.getString("side"))
+        data.reading = Heading(11f, Accuracy.HIGH)
+        assertEquals("on_course", ok("compass_deviation").getString("side"))
+        data.lock = null
+        val free = ok("compass_deviation")
+        assertFalse(free.getBoolean("locked")); assertTrue(free.isNull("deviation_degrees"))
+    }
+
+    @Test fun levelAndPressure() {
+        val flat = ok("compass_level")
+        assertTrue(flat.getBoolean("level")); assertFalse(flat.getBoolean("upright")); assertEquals(0.0, flat.getDouble("from_flat"), 1e-9)
+        assertTrue(flat.isNull("edge"))
+        data.level = com.zirakusa.brujula.data.Tilt(0.1f, 1f, 0f)
+        val up = ok("compass_level")
+        assertTrue(up.getBoolean("upright")); assertEquals(5.7, up.getDouble("edge"), 0.05); assertFalse(up.getBoolean("level"))
+
+        val p = ok("compass_pressure")
+        assertEquals(1000.0, p.getDouble("pressure_hpa"), 1e-9); assertEquals(110.9, p.getDouble("altitude_m"), 0.05)
+        assertEquals(1013.25, p.getDouble("sea_level_hpa"), 1e-9)
+        assertEquals("BAD_ARGUMENT", code("compass_pressure", JSONObject().put("sea_level", 1020)))
+        assertEquals("BAD_ARGUMENT", code("compass_level", JSONObject().put("axis", "x")))
+        assertEquals("BAD_ARGUMENT", code("compass_deviation", JSONObject().put("lock", 90)))
+    }
+
+    /** No barometer, no reading yet or no compass: an error the AI can read, never a made-up value. */
+    @Test fun missingSensorsAreSaid() {
+        data.hpa = null
+        assertEquals("NO_READING", code("compass_pressure"))
+        data.hasBarometer = false
+        assertEquals("NO_SENSOR", code("compass_pressure"))
+        data.level = null
+        assertEquals("NO_READING", code("compass_level"))
+        data.reading = null
+        assertEquals("NO_READING", code("compass_deviation"))
+        data.hasCompass = false
+        assertEquals("NO_SENSOR", code("compass_level")); assertEquals("NO_SENSOR", code("compass_deviation"))
     }
 
     @Test fun badArgumentsAreRefused() {

@@ -1,6 +1,9 @@
 package com.zirakusa.brujula.mcp
 
+import com.zirakusa.brujula.data.Barometer
+import com.zirakusa.brujula.data.Deviation
 import com.zirakusa.brujula.data.Directions
+import com.zirakusa.brujula.data.Tilt
 import com.zirakusa.brujula.data.Dms
 import com.zirakusa.brujula.data.Fix
 import com.zirakusa.brujula.data.Geo
@@ -32,6 +35,13 @@ interface CompassData {
     fun place(): Place
     /** The places saved in «Mis lugares», in the order they were saved. */
     fun saved(): List<Saved> = emptyList()
+    /** The heading locked with a touch on the dial (magnetic degrees), or null when it is free. */
+    fun locked(): Float? = null
+    /** Where «up» points in the screen's axes, waiting a moment for the sensor if the screen is closed. */
+    suspend fun tilt(): Tilt? = null
+    val hasBarometer: Boolean get() = false
+    /** Air pressure in hPa, waiting a moment for the barometer if the screen is closed. */
+    suspend fun pressure(): Float? = null
     fun now(): Long = System.currentTimeMillis()
 }
 
@@ -66,6 +76,15 @@ object CompassTools {
             "or its name. NOT_FOUND when a point does not exist or there are fewer than two.",
             schema("from" to JSONObject().put("type", "string").put("description", "A saved point: its number or name."),
                 "to" to JSONObject().put("type", "string").put("description", "A saved point: its number or name."))),
+        Tool("compass_deviation", "The heading the user locked with a touch on the dial and how far the phone points from it " +
+            "now: signed degrees (positive = turned right/clockwise of the lock), whole degrees and the side (left, right or " +
+            "on_course within 2°). locked=false when nothing is locked. Locking is only done on the phone.", schema()),
+        Tool("compass_level", "The phone's tilt from its sensors: pitch and roll in degrees, degrees from lying flat, whether it " +
+            "is held upright and, if so, how far its edge is from horizontal, and whether it is level (within 1.5°). The " +
+            "compass reads best lying level.", schema()),
+        Tool("compass_pressure", "Air pressure from the phone's barometer in hPa and the altitude estimated from it with the " +
+            "standard barometric formula (sea level 1013.25 hPa; the weather can shift it by tens of metres). NO_SENSOR when " +
+            "the phone has no barometer.", schema()),
     )
 
     suspend fun call(name: String, args: JSONObject, data: CompassData): JSONObject {
@@ -76,6 +95,9 @@ object CompassTools {
             "compass_heading" -> heading(points(args), data)
             "compass_points" -> points(data)
             "compass_route" -> route(text(args, "from"), text(args, "to"), data)
+            "compass_deviation" -> deviation(data)
+            "compass_level" -> level(data)
+            "compass_pressure" -> pressure(data)
             else -> location(data)
         }
     }
@@ -94,6 +116,40 @@ object CompassTools {
             .put("declination", h.declination?.let { round(it.toDouble(), 1) } ?: JSONObject.NULL)
             .put("direction", Directions.spanish(h.degrees, points)).put("direction_short", Directions.short(h.degrees, points))
             .put("points", points).put("accuracy", h.accuracy.key).put("calibrating", data.calibrating)
+    }
+
+    private suspend fun deviation(data: CompassData): JSONObject {
+        if (!data.hasCompass) throw ToolFailure("NO_SENSOR", "This phone has no compass (magnetometer).")
+        val lock = data.locked() ?: return JSONObject().put("locked", false).put("locked_degrees", JSONObject.NULL)
+            .put("deviation_degrees", JSONObject.NULL).put("side", JSONObject.NULL)
+            .put("hint", "Nothing is locked: the user taps the dial on the phone to lock the heading.")
+        val h = data.heading() ?: throw ToolFailure("NO_READING", "The compass gave no reading. Try again in a moment.")
+        val d = Deviation.of(lock, h.degrees)
+        return JSONObject().put("locked", true).put("reference", "magnetic north")
+            .put("locked_degrees", round(lock.toDouble(), 1))
+            .put("locked_true_degrees", h.declination?.let { round(com.zirakusa.brujula.data.Angles.wrap(lock + it).toDouble(), 1) } ?: JSONObject.NULL)
+            .put("locked_direction", Directions.spanish(lock, 16))
+            .put("current_degrees", round(h.degrees.toDouble(), 1))
+            .put("deviation_degrees", round(d.degrees.toDouble(), 1)).put("deviation_whole", d.whole).put("side", d.side.key)
+    }
+
+    private suspend fun level(data: CompassData): JSONObject {
+        if (!data.hasCompass) throw ToolFailure("NO_SENSOR", "This phone has no motion sensors for the level.")
+        val t = data.tilt() ?: throw ToolFailure("NO_READING", "The sensors gave no reading. Try again in a moment.")
+        return JSONObject().put("pitch", round(t.pitch.toDouble(), 1)).put("roll", round(t.roll.toDouble(), 1))
+            .put("from_flat", round(t.fromFlat.toDouble(), 1)).put("upright", t.upright)
+            .put("edge", if (t.upright) round(t.edge.toDouble(), 1) else JSONObject.NULL)
+            .put("level", t.level).put("tolerance", Tilt.LEVEL.toDouble())
+    }
+
+    private suspend fun pressure(data: CompassData): JSONObject {
+        if (!data.hasBarometer) throw ToolFailure("NO_SENSOR", "This phone has no barometer (pressure sensor).")
+        val hpa = data.pressure() ?: throw ToolFailure("NO_READING", "The barometer gave no reading. Try again in a moment.")
+        return JSONObject().put("pressure_hpa", round(hpa.toDouble(), 1))
+            .put("altitude_m", round(Barometer.altitude(hpa).toDouble(), 1))
+            .put("sea_level_hpa", Barometer.SEA_LEVEL_HPA.toDouble())
+            .put("method", "standard barometric formula (International Standard Atmosphere)")
+            .put("note", "Estimated: the real sea-level pressure changes with the weather, so the altitude can be off by tens of metres.")
     }
 
     private fun text(args: JSONObject, key: String): String? {

@@ -7,6 +7,9 @@ import com.zirakusa.brujula.BrujulaApplication
 import com.zirakusa.brujula.BuildConfig
 import com.zirakusa.brujula.data.Heading
 import com.zirakusa.brujula.data.Places
+import com.zirakusa.brujula.data.Tilt
+import com.zirakusa.brujula.sensors.BarometerSensor
+import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.sensors.CompassSensor
 import com.zirakusa.brujula.sensors.LocationWatcher
 import kotlinx.coroutines.delay
@@ -28,9 +31,9 @@ object McpMode {
         prefs = p
         // The old Modo MCP kept a hub token, the relay key and the device id here: gone with it.
         p.edit { listOf("arka", "relay", "device", "redirect", "tokens", "enabled").forEach(::remove) }
-        data = BrujulaApplication.of(app).let { LiveCompass(it.compass, it.location) {
-            Places.read(app.getSharedPreferences("ajustes", Context.MODE_PRIVATE).getString("places", null))
-        } }
+        val ajustes = app.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
+        data = BrujulaApplication.of(app).let { LiveCompass(it.compass, it.location, places = { Places.read(ajustes.getString("places", null)) },
+            lockedHeading = { ajustes.getFloat(CompassState.LOCKED, -1f).takeIf { v -> v >= 0f } }, barometer = it.barometer) }
     }
 
     private var data: CompassData? = null
@@ -50,8 +53,28 @@ object McpMode {
  * sensor is turned on for a moment (and off again), and the position is the last one the phone remembers.
  */
 class LiveCompass(private val compass: CompassSensor, private val location: LocationWatcher,
-    private val places: () -> List<com.zirakusa.brujula.data.Place> = { emptyList() }) : CompassData {
+    private val places: () -> List<com.zirakusa.brujula.data.Place> = { emptyList() },
+    private val lockedHeading: () -> Float? = { null }, private val barometer: BarometerSensor? = null) : CompassData {
     override fun saved() = places()
+    override fun locked() = lockedHeading()
+    override val hasBarometer get() = barometer?.available == true
+
+    override suspend fun tilt(): Tilt? {
+        compass.latestTilt?.takeIf { now() - compass.latestAt < FRESH_MS }?.let { return it }
+        return wake()?.let { compass.latestTilt }
+    }
+
+    override suspend fun pressure(): Float? {
+        val b = barometer?.takeIf { it.available } ?: return null
+        b.latest?.takeIf { now() - b.latestAt < FRESH_MS }?.let { return it }
+        val user = Any()
+        val since = now()
+        b.start(user)
+        try {
+            repeat(WAIT_STEPS) { delay(100); if (b.latestAt > since) return b.latest }
+            return null
+        } finally { b.stop(user) }
+    }
     override val hasCompass get() = compass.available
     override val calibrating get() = compass.accuracy.needsCalibration
 

@@ -10,6 +10,7 @@ import com.zirakusa.brujula.data.Accuracy
 import com.zirakusa.brujula.data.AngleFilter
 import com.zirakusa.brujula.data.Angles
 import com.zirakusa.brujula.data.Heading
+import com.zirakusa.brujula.data.Tilt
 
 /**
  * The phone's heading: the rotation vector sensor when there is one (the phone fuses gyroscope, accelerometer and
@@ -32,9 +33,12 @@ class CompassSensor(context: Context) : SensorEventListener {
     var onAccuracy: (Accuracy) -> Unit = {}
     /** The raw magnetic field (µT, phone axes), for «Calibrar». */
     var onField: (Float, Float, Float) -> Unit = { _, _, _ -> }
+    /** Where «up» points in the screen's axes, for the level (same fused reading as the heading). */
+    var onTilt: (Tilt) -> Unit = {}
 
     @Volatile var latest: Heading? = null; private set
     @Volatile var latestAt = 0L; private set
+    @Volatile var latestTilt: Tilt? = null; private set
     @Volatile var accuracy = Accuracy.UNRELIABLE; private set
     val running get() = synchronized(users) { users.isNotEmpty() }
 
@@ -94,8 +98,11 @@ class CompassSensor(context: Context) : SensorEventListener {
         SensorManager.getOrientation(remapped, angles)
         val degrees = filter.update(Angles.wrap(Math.toDegrees(angles[0].toDouble()).toFloat()))
         val heading = Heading(degrees, accuracy)
-        latest = heading; latestAt = System.currentTimeMillis()
+        // Row 3 of the rotation matrix is the world's «up» in the (screen-turned) phone axes.
+        val tilt = Tilt(remapped[6], remapped[7], remapped[8])
+        latest = heading; latestTilt = tilt; latestAt = System.currentTimeMillis()
         onHeading(heading)
+        onTilt(tilt)
     }
 
     private fun lowPass(input: FloatArray, output: FloatArray, warm: Boolean) {
