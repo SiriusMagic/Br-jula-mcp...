@@ -2,19 +2,23 @@
 
 > **Actualizar desde 0.8.1 necesita desinstalar una vez:** la clave de firma cambió, así que Android no deja instalar
 > 1.0.0 encima. Desinstala Brújula 0.8.1 e instala esta; los ajustes, los lugares guardados y el tema se pierden
-> (vuelven los de fábrica).
+> (vuelven los de fábrica). Certificado SHA-256 de 0.8.1:
+> `34b88716ba31a8ca170624c1c009c11dd23e182148731f0889c98404b34182d4`; de 1.0.0:
+> `63c0404f75b75b3ad95eb731f12f119cd624eaef77bf645645d9acf09df986cd` (`apksigner verify --print-certs`).
 
-- **Fijar el rumbo con un toque:** toca en cualquier parte de la esfera y el rumbo de ese momento queda fijado (un
-  anillo lo marca en la esfera); otro toque lo suelta. Un **arco de color** une la línea de arriba con el rumbo fijado y
+- **Fijar el rumbo con un toque:** toca en cualquier parte de la esfera y el rumbo de ese momento queda fijado (una
+  raya y un punto lo marcan en el anillo de marcas); otro toque lo suelta. Un **arco** en el color de acento recorre ese
+  anillo desde la línea de arriba hasta el rumbo fijado y
   debajo se lee la desviación: «15° a la derecha», «8° a la izquierda» o «En el rumbo fijado» (verde, a 2° o menos).
   Cruza el norte por el camino corto (350° → 10° son 20°). Se recuerda al cerrar la app.
 - **Nivel en la esfera:** en el centro, una cruz en un anillo y una burbuja que flota hacia el lado más alto. Verde
   cuando el teléfono está nivelado (1,5° o menos) con «Nivelado: la lectura es más exacta»; si no, «Inclinado 8°: ponlo
-  plano para más exactitud».
+  plano para más exactitud». El nivel solo necesita el acelerómetro: funciona también en teléfonos sin magnetómetro.
 - **Lectura grande:** los grados en grande con el punto cardinal corto en el color de acento (N, NE, ONO…) y el nombre
   completo debajo. Las coordenadas en grados, minutos y segundos siguen debajo cuando diste permiso de ubicación.
 - **Nivel de burbuja (desliza a la izquierda):** segunda página con un nivel redondo (X e Y en grados) que se vuelve un
-  nivel recto al poner el teléfono de canto (ángulo del borde). Dos puntos abajo dicen en qué página estás.
+  nivel recto al poner el teléfono de canto (ángulo del borde). Dos puntos abajo dicen en qué página estás; Atrás en el
+  nivel vuelve a la brújula. Sin acelerómetro, lo dice.
 - **Presión atmosférica:** si el teléfono tiene barómetro, la presión en hPa y la **altitud estimada** con la fórmula
   barométrica estándar (1013,25 hPa al nivel del mar; el clima la mueve decenas de metros, y así se dice). Si no lo
   tiene: «Este teléfono no tiene barómetro». No necesita permiso.
@@ -25,6 +29,8 @@
   marca aunque el pulso tiemble en el borde.
 - **Pantallas anchas:** a partir de 600 dp de ancho (tabletas, plegables abiertos) se usa la disposición lado a lado,
   también en vertical.
+- **Colores propios:** el verde de «bien» (nivelado, en rumbo, calibrada) es la menta de la familia (#3DD68C, más oscuro
+  en el tema claro), y la flecha de «Ir a» y el sol cambian con el tema.
 - Las vibraciones usan la respuesta háptica del sistema: sin permiso nuevo y respetan «vibrar al tocar» del teléfono.
 - Privacidad y licencias propias de Brújula en Ajustes › Sobre Brújula (mencionan el barómetro; sin relay ni internet).
   Archivo `LICENSE` (Apache 2.0) en el repositorio.
@@ -34,12 +40,14 @@
   y el lado (`left`, `right`, `on_course`); `locked=false` si no hay nada fijado. Fijar o soltar solo se hace en el
   teléfono. Arka: «¿cuánto me he desviado del rumbo?», «¿qué rumbo fijé en la brújula?».
 - `compass_level`: cabeceo, alabeo, grados desde plano, si está de canto (y el ángulo del borde) y si está nivelado.
-  Arka: «¿está nivelado el teléfono?», «¿cuánto está inclinada la mesa?».
+  Solo necesita el acelerómetro; `NO_SENSOR` solo si el teléfono no lo tiene. Arka: «¿está nivelado el teléfono?»,
+  «¿cuánto está inclinada la mesa?».
 - `compass_pressure`: presión en hPa y altitud estimada con la fórmula barométrica; `NO_SENSOR` sin barómetro.
   Arka: «¿qué presión atmosférica hay?», «¿a qué altitud estoy según el barómetro?».
 
 **Sin herramienta MCP (y por qué):** la lectura grande (los datos ya salen en `compass_heading` y `compass_location`),
-el arco y la página de nivel (son dibujo de lo que dan `compass_deviation` y `compass_level`), «Brújula calibrada»
+el arco y la página de nivel (son dibujo de lo que dan `compass_deviation` y `compass_level`), el **nivel en la esfera**
+(la misma inclinación que ya da `compass_level`, solo dibujada sobre la brújula), «Brújula calibrada»
 (`compass_heading` ya dice `calibrating`), «Activar ubicación» (abre un ajuste del sistema; Arka no cambia nada;
 `compass_location` ya da `NO_FIX`), la vibración cada 30° y la disposición ancha (solo interfaz, no aportan datos).
 
