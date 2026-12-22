@@ -80,14 +80,23 @@ import kotlin.math.roundToInt
     }
 }
 
-/** Coordenadas (o pedir la ubicación con buenas maneras); tocar abre «Ubicación sin internet». */
-@Composable fun Position(state: CompassState, askLocation: () -> Unit) {
+/**
+ * Coordenadas (o pedir la ubicación con buenas maneras); tocar abre «Ubicación sin internet». Con la ubicación del
+ * teléfono apagada, «Activar ubicación» abre los ajustes de Android.
+ */
+@Composable fun Position(state: CompassState, askLocation: () -> Unit, openLocationSettings: () -> Unit = {}) {
     val fix = state.fix
     when {
         !state.locationAllowed -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.location_why), color = CompassColors.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
             Button(askLocation, colors = ButtonDefaults.buttonColors(CompassColors.Card, CompassColors.Text)) {
                 Text(stringResource(R.string.location_allow), fontFamily = CompassFonts.Label)
+            }
+        }
+        fix == null && state.locationOff -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.location_off_title), color = CompassColors.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
+            Button(openLocationSettings, colors = ButtonDefaults.buttonColors(CompassColors.Accent, CompassColors.OnAccent)) {
+                Text(stringResource(R.string.location_turn_on), fontFamily = CompassFonts.Label)
             }
         }
         fix == null -> Text(stringResource(R.string.location_searching), Modifier.clickable { state.page = Page.LOCATION },

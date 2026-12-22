@@ -55,7 +55,7 @@
     <string name="accent_purple">Purple</string>
     <string name="points">Directions</string>
     <string name="points_hint">Names with 8 points (Northwest) or 16 (North-northwest).</string>
-    <string name="privacy_text">The compass and your location are read only on this phone; the location only if you allow it. Compass has no ads, analytics or cloud backups. Only if you turn on MCP mode can the AI you connect with a token read the heading and the location through the relay; it can never change anything.</string>
+    <string name="privacy_text">The compass, the level, the barometer and your location are read only on this phone; the location only if you allow it. Compass has no internet permission, ads, analytics or cloud backups. The barometer (if the phone has one) needs no permission and its pressure is not stored. Only if you turn on the IPC connection with Gateway Hub can Arka (signed with the same key) read, inside the phone, the heading, the locked heading, the level, the pressure, the location and your places; it can never change anything.</string>
 
     <string name="mcp_status_off">Off</string>
     <string name="hub_link_permission">Link with Gateway Hub</string>
@@ -142,4 +142,35 @@
     <string name="places_empty_title">No places yet</string>
     <string name="location_off_title">The phone\'s location is off</string>
     <string name="location_off">Turn it on (swipe down › Location) and tap Try again. GPS needs no internet.</string>
+    <!-- 1.0.0: big reading, locked heading, level, barometer -->
+    <string-array name="directions_short_16">
+        <item>N</item><item>NNE</item><item>NE</item><item>ENE</item><item>E</item><item>ESE</item><item>SE</item><item>SSE</item>
+        <item>S</item><item>SSW</item><item>SW</item><item>WSW</item><item>W</item><item>WNW</item><item>NW</item><item>NNW</item>
+    </string-array>
+    <string name="lock_action">Lock the heading</string>
+    <string name="unlock_action">Release the heading</string>
+    <string name="lock_hint">Tap the dial to lock the heading</string>
+    <string name="lock_line">Locked at %1$d° · tap the dial to release</string>
+    <string name="lock_on_course">On the locked heading</string>
+    <string name="lock_right">%1$d° to the right</string>
+    <string name="lock_left">%1$d° to the left</string>
+    <string name="level_ok">Level: the reading is more accurate</string>
+    <string name="level_tilted">Tilted %1$d°: lay it flat for more accuracy</string>
+    <string name="level_title">Bubble level</string>
+    <string name="level_waiting">Waiting for the sensor…</string>
+    <string name="level_ok_short">Level</string>
+    <string name="level_tilted_short">Tilted %1$s°</string>
+    <string name="level_edge">Edge</string>
+    <string name="level_flat_hint">Lay the phone face up. Stand it on an edge to use it as a straight level.</string>
+    <string name="level_upright_hint">Rest one edge of the phone on the surface. Lay it down for the round level.</string>
+    <string name="pressure_label">AIR PRESSURE</string>
+    <string name="pressure_line">%1$s hPa · altitude ≈ %2$d m</string>
+    <string name="pressure_hint">Altitude estimated with the standard barometric formula; the weather moves it by tens of metres.</string>
+    <string name="pressure_waiting">Reading the barometer…</string>
+    <string name="pressure_none">This phone has no barometer (pressure sensor): air pressure cannot be measured.</string>
+    <string name="calibrated_notice">Compass calibrated</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="location_turn_on">Turn on location</string>
+    <string name="ticks">Vibrate every 30°</string>
+    <string name="ticks_hint">A light tap when passing 0°, 30°, 60°… Follows the phone\'s touch vibration setting.</string>
 </resources>

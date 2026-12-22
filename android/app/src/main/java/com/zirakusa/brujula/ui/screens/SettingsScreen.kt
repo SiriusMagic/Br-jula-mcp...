@@ -40,7 +40,7 @@ import com.zirakusa.familia.ui.ThemeChoices
 import com.zirakusa.familia.ui.AccentChoices
 
 /**
- * «Ajustes»: Rumbos (8 o 16) and Calibrar, then the family's settings from Stone (module `familia`): Temas y
+ * «Ajustes»: Rumbos (8 o 16), «Vibrar cada 30°» and Calibrar, then the family's settings from Stone (module `familia`): Temas y
  * personalización (with «Negro puro»), Pantalla inmersiva, Idioma, Modo MCP (opens Arka), Opiniones y sugerencias and
  * Sobre Brújula.
  */
@@ -58,6 +58,16 @@ import com.zirakusa.familia.ui.AccentChoices
                 Text(stringResource(R.string.points), fontSize = 18.sp)
                 Text(stringResource(R.string.points_hint), color = CompassColors.Muted, fontSize = 14.sp)
                 Segmented(listOf("8", "16"), if (state.points == 16) 1 else 0) { state.changePoints(if (it == 1) 16 else 8) }
+            }
+        }
+        Group {
+            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(stringResource(R.string.ticks), fontSize = 18.sp)
+                    Text(stringResource(R.string.ticks_hint), color = CompassColors.Muted, fontSize = 14.sp)
+                }
+                Switch(state.ticks, state::changeTicks, colors = SwitchDefaults.colors(checkedTrackColor = CompassColors.Accent,
+                    checkedThumbColor = CompassColors.OnAccent))
             }
         }
         Group { Item(stringResource(R.string.calibrate), stringResource(R.string.calibrate_hint), onCalibrate) }

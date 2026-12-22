@@ -17,11 +17,17 @@ import com.zirakusa.brujula.data.Places
 import com.zirakusa.brujula.data.Sun
 import com.zirakusa.brujula.data.Fix
 import com.zirakusa.brujula.data.Heading
+import com.zirakusa.brujula.data.Deviation
+import com.zirakusa.brujula.data.TickDetector
+import com.zirakusa.brujula.data.Tilt
 import com.zirakusa.brujula.ui.theme.Accent
 import com.zirakusa.brujula.ui.theme.LookDefaults
 import com.zirakusa.brujula.ui.theme.ThemeMode
 
 enum class Page { COMPASS, LOCATION, CALIBRATION, SETTINGS, NODE_MAP }
+
+/** A short vibration the activity plays (the system's haptic feedback, which follows the phone's own setting). */
+enum class Feedback { TICK, LOCK, CALIBRATED }
 
 /** What the phone's magnetic model (no internet) says for a place: declination (east positive) and the field (µT). */
 data class Magnetic(val declination: Float, val expectedMicrotesla: Float)
@@ -60,6 +66,22 @@ class CompassState(
     /** Where «Calibrar» goes back to (the compass, or Ajustes when opened from there). */
     private var calibrationBack = Page.COMPASS
 
+    /** Where «up» points (the level); null until the sensor answers. */
+    var tilt by mutableStateOf<Tilt?>(null); private set
+    /** The phone has a barometer; the activity sets it. */
+    var hasBarometer by mutableStateOf(false)
+    /** Air pressure in hPa, when the barometer has answered. */
+    var pressure by mutableStateOf<Float?>(null); private set
+    /** The locked heading, magnetic degrees (the deviation is the same from either north); null when free. */
+    var locked by mutableStateOf(prefs.getFloat(LOCKED, -1f).takeIf { it >= 0f }); private set
+    /** Ajustes › «Vibrar cada 30°»: off by default. */
+    var ticks by mutableStateOf(prefs.getBoolean(TICKS, false)); private set
+    /** «Calibrada»: shown for a moment after the calibration closed by itself. */
+    var calibratedNotice by mutableStateOf(false); private set
+    /** The activity plays these; tests listen. */
+    var feedback: (Feedback) -> Unit = {}
+    private val tick = TickDetector()
+
     var themeMode by mutableStateOf(prefs.getString(THEME, null)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.DARK)
         private set
     var accent by mutableStateOf(prefs.getString(ACCENT, null)?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: LookDefaults.accent)
@@ -73,7 +95,27 @@ class CompassState(
     fun changeAmoled(on: Boolean) { amoled = on; prefs.edit { putBoolean(AMOLED, on) } }
     fun changePoints(next: Int) { points = if (next == 16) 16 else 8; prefs.edit { putInt(POINTS, points) } }
 
-    fun onHeading(h: Heading) { heading = h.degrees; hasReading = true }
+    fun onHeading(h: Heading) {
+        heading = h.degrees; hasReading = true
+        if (ticks && page == Page.COMPASS && tick.update(shownHeading)) feedback(Feedback.TICK)
+    }
+    fun onTilt(next: Tilt) { tilt = next }
+    fun onPressure(hpa: Float) { pressure = hpa }
+
+    /** A touch on the dial: lock the heading now, or free it if locked. Nothing to lock before the first reading. */
+    fun toggleLock() {
+        if (locked == null && !hasReading) return
+        locked = if (locked != null) null else heading
+        prefs.edit { if (locked == null) remove(LOCKED) else putFloat(LOCKED, locked!!) }
+        feedback(Feedback.LOCK)
+    }
+    /** The locked heading in the dial's frame (true north when used). */
+    val lockedShown get() = locked?.let { if (usingTrueNorth) Geo.trueHeading(it, magnetic!!.declination) else it }
+    /** How far the phone has turned from the lock; null when free. */
+    val deviation get() = locked?.takeIf { hasReading }?.let { Deviation.of(it, heading) }
+
+    fun changeTicks(on: Boolean) { ticks = on; tick.reset(); prefs.edit { putBoolean(TICKS, on) } }
+    fun dismissCalibrated() { calibratedNotice = false }
     fun onFix(next: Fix) { fix = next; magnetic = model(next) }
     fun onSatellites(used: Int, total: Int) { satellites = used to total }
 
@@ -136,7 +178,9 @@ class CompassState(
         accuracy = next
         when {
             next.needsCalibration && !was.needsCalibration && page == Page.COMPASS -> openCalibration()
-            next == Accuracy.HIGH && page == Page.CALIBRATION && fieldStatus != Calibration.Field.STRONG -> closeCalibration()
+            next == Accuracy.HIGH && page == Page.CALIBRATION && fieldStatus != Calibration.Field.STRONG -> {
+                closeCalibration(); calibratedNotice = true; feedback(Feedback.CALIBRATED)
+            }
         }
     }
 
@@ -155,13 +199,16 @@ class CompassState(
         return true
     }
 
-    private companion object {
-        const val THEME = "theme"
-        const val ACCENT = "accent"
-        const val AMOLED = "amoled"
-        const val POINTS = "points"
-        const val TRUE_NORTH = "true_north"
-        const val PLACES = "places"
-        const val TARGET = "target"
+    companion object {
+        private const val THEME = "theme"
+        private const val ACCENT = "accent"
+        private const val AMOLED = "amoled"
+        private const val POINTS = "points"
+        private const val TRUE_NORTH = "true_north"
+        private const val PLACES = "places"
+        private const val TARGET = "target"
+        /** Read by Arka's `compass_deviation` too (McpMode). */
+        const val LOCKED = "locked"
+        private const val TICKS = "ticks_30"
     }
 }

@@ -58,7 +58,7 @@
     <string name="accent_purple">Morado</string>
     <string name="points">Rumbos</string>
     <string name="points_hint">Nombres con 8 puntos (Noroeste) o con 16 (Nornoroeste).</string>
-    <string name="privacy_text">La brújula y tu ubicación se leen solo en este teléfono; la ubicación solo si la permites. Brújula no tiene anuncios ni estadísticas ni copias en la nube. Solo si activas el Modo MCP, la IA que conectes con un token puede leer el rumbo y la ubicación a través del relay; nunca puede cambiar nada.</string>
+    <string name="privacy_text">La brújula, el nivel, el barómetro y tu ubicación se leen solo en este teléfono; la ubicación solo si la permites. Brújula no tiene permiso de internet, anuncios, estadísticas ni copias en la nube. El barómetro (si el teléfono lo tiene) no necesita permiso y su presión no se guarda. Solo si enciendes la Conexión IPC con Gateway Hub, Arka (firmada con la misma clave) puede leer dentro del teléfono el rumbo, el rumbo fijado, el nivel, la presión, la ubicación y tus lugares; nunca puede cambiar nada.</string>
 
     <!-- Modo MCP (igual que Stone, Luma, Calculadora y Notas) -->
     <string name="mcp_status_off">Apagado</string>
@@ -146,4 +146,35 @@
     <string name="places_empty_title">Aún no hay lugares</string>
     <string name="location_off_title">La ubicación del teléfono está apagada</string>
     <string name="location_off">Enciéndela (desliza desde arriba › Ubicación) y toca Reintentar. El GPS no necesita internet.</string>
+    <!-- 1.0.0: lectura grande, rumbo fijado, nivel, barómetro -->
+    <string-array name="directions_short_16">
+        <item>N</item><item>NNE</item><item>NE</item><item>ENE</item><item>E</item><item>ESE</item><item>SE</item><item>SSE</item>
+        <item>S</item><item>SSO</item><item>SO</item><item>OSO</item><item>O</item><item>ONO</item><item>NO</item><item>NNO</item>
+    </string-array>
+    <string name="lock_action">Fijar el rumbo</string>
+    <string name="unlock_action">Soltar el rumbo</string>
+    <string name="lock_hint">Toca la esfera para fijar el rumbo</string>
+    <string name="lock_line">Rumbo fijado %1$d° · toca la esfera para soltarlo</string>
+    <string name="lock_on_course">En el rumbo fijado</string>
+    <string name="lock_right">%1$d° a la derecha</string>
+    <string name="lock_left">%1$d° a la izquierda</string>
+    <string name="level_ok">Nivelado: la lectura es más exacta</string>
+    <string name="level_tilted">Inclinado %1$d°: ponlo plano para más exactitud</string>
+    <string name="level_title">Nivel de burbuja</string>
+    <string name="level_waiting">Esperando al sensor…</string>
+    <string name="level_ok_short">Nivelado</string>
+    <string name="level_tilted_short">Inclinado %1$s°</string>
+    <string name="level_edge">Borde</string>
+    <string name="level_flat_hint">Apoya el teléfono boca arriba. Ponlo de canto para usarlo como nivel recto.</string>
+    <string name="level_upright_hint">Apoya un borde del teléfono en la superficie. Túmbalo para el nivel redondo.</string>
+    <string name="pressure_label">PRESIÓN ATMOSFÉRICA</string>
+    <string name="pressure_line">%1$s hPa · altitud ≈ %2$d m</string>
+    <string name="pressure_hint">Altitud estimada con la fórmula barométrica estándar; el clima la mueve decenas de metros.</string>
+    <string name="pressure_waiting">Leyendo el barómetro…</string>
+    <string name="pressure_none">Este teléfono no tiene barómetro (sensor de presión): no se puede medir la presión.</string>
+    <string name="calibrated_notice">Brújula calibrada</string>
+    <string name="page_of">Página %1$d de %2$d</string>
+    <string name="location_turn_on">Activar ubicación</string>
+    <string name="ticks">Vibrar cada 30°</string>
+    <string name="ticks_hint">Un toque suave al pasar por 0°, 30°, 60°… Sigue el ajuste de vibración al tocar del teléfono.</string>
 </resources>

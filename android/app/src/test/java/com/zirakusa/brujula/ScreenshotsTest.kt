@@ -6,6 +6,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
@@ -169,5 +172,60 @@ class ScreenshotsTest {
         assertEquals(Accent.VERDE, state.accent)
         compose.waitForIdle()
         onView(isRoot()).captureRoboImage("build/screenshots/brujula-settings-green.png")
+    }
+
+    /** 1.0.0: a touch locks the heading and the arc shows the deviation; the level in the dial; the barometer; swipe to the level. */
+    @Test fun lockLevelPressureAndSwipe() {
+        prefs.edit().clear().commit()
+        val state = CompassState(prefs).apply {
+            onHeading(Heading(100f, Accuracy.HIGH)); hasBarometer = true; onPressure(752.34f)
+            onTilt(com.zirakusa.brujula.data.Tilt(0.05f, -0.03f, 1f))
+        }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithText("Toca la esfera para fijar el rumbo").assertExists()
+        compose.onNodeWithText("100°").assertExists(); compose.onNodeWithText("E").assertExists()
+        compose.onNodeWithText("752,3 hPa · altitud ≈ 2442 m").assertExists()
+        compose.onNodeWithText("Inclinado 3°", substring = true).assertExists()
+        compose.onNode(hasClickLabel("Fijar el rumbo")).performClick()
+        assertEquals(100f, state.locked!!, 0f)
+        state.onHeading(Heading(115f, Accuracy.HIGH)); state.onTilt(com.zirakusa.brujula.data.Tilt(0f, 0f, 1f))
+        compose.onNodeWithText("15° a la derecha").assertExists()
+        compose.onNodeWithText("Nivelado: la lectura es más exacta").assertExists()
+        compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-locked.png")
+        compose.onNodeWithText("115°").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Nivel de burbuja").assertIsDisplayed()
+        compose.onNodeWithText("Nivelado").assertExists()
+        compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-level.png")
+        state.onTilt(com.zirakusa.brujula.data.Tilt(0.1f, 1f, 0f))                         // standing on its edge
+        compose.onNodeWithText("Borde").assertExists()
+        compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-level-upright.png")
+    }
+
+    /** No barometer is said plainly; the phone's location off offers «Activar ubicación»; «Brújula calibrada» shows. */
+    @Test fun noBarometerLocationOffAndCalibrated() {
+        prefs.edit().clear().commit()
+        val state = CompassState(prefs).apply { onHeading(Heading(200f, Accuracy.HIGH)); locationAllowed = true; locationOff = true }
+        var opened = 0
+        compose.setContent { BrujulaTheme { BrujulaApp(state, com.zirakusa.brujula.ui.AppActions(openLocationSettings = { opened++ })) } }
+        compose.onNodeWithText("Este teléfono no tiene barómetro", substring = true).assertExists()
+        compose.onNodeWithText("Activar ubicación").performClick()
+        assertEquals(1, opened)
+        state.onAccuracy(Accuracy.LOW); state.onAccuracy(Accuracy.HIGH)
+        compose.onNodeWithText("Brújula calibrada").assertExists()
+        compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-calibrated.png")
+    }
+
+    /** Wide screens (600 dp and more, here a tablet upright) use the side-by-side layout. */
+    @Config(qualifiers = "es-w800dp-h1280dp-xhdpi")
+    @Test fun tabletUsesTheWideLayout() {
+        val state = state().apply { hasBarometer = true; onPressure(1013.25f) }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithText("288°").assertExists()
+        compose.onNodeWithText("1013,3 hPa · altitud ≈ 0 m").assertExists()
+        onView(isRoot()).captureRoboImage("build/screenshots/brujula-tablet.png")
+    }
+
+    private fun hasClickLabel(label: String) = androidx.compose.ui.test.SemanticsMatcher("onClickLabel = $label") {
+        it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == label
     }
 }

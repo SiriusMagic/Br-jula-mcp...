@@ -105,4 +105,46 @@ class CompassStateTest {
         s.onField(28f, 0f, 0f)
         assertTrue(s.calibrated)
     }
+
+    /** A touch locks the heading (remembered for Arka), the deviation follows the phone, a second touch frees it. */
+    @Test fun lockAndDeviation() {
+        val s = fresh()
+        val felt = mutableListOf<com.zirakusa.brujula.ui.Feedback>()
+        s.feedback = { felt += it }
+        s.toggleLock(); assertEquals(null, s.locked)                                       // nothing to lock before a reading
+        s.onHeading(Heading(350f, Accuracy.HIGH))
+        s.toggleLock()
+        assertEquals(350f, s.locked!!, 0f); assertEquals(350f, prefs.getFloat(CompassState.LOCKED, -1f), 0f)
+        s.onHeading(Heading(5f, Accuracy.HIGH))
+        assertEquals(15f, s.deviation!!.degrees, 1e-4f)                                    // across north, to the right
+        assertEquals(com.zirakusa.brujula.data.Deviation.Side.RIGHT, s.deviation!!.side)
+        s.onFix(com.zirakusa.brujula.data.Fix(-0.18, -78.47))
+        assertEquals(347f, s.lockedShown!!, 1e-4f)                                         // drawn from true north (−3°)
+        assertEquals(15f, s.deviation!!.degrees, 1e-4f)                                    // the deviation does not change
+        assertEquals(350f, CompassState(prefs).locked!!, 0f)                               // still locked after a restart
+        s.toggleLock()
+        assertEquals(null, s.locked); assertEquals(null, s.deviation); assertFalse(prefs.contains(CompassState.LOCKED))
+        assertEquals(2, felt.count { it == com.zirakusa.brujula.ui.Feedback.LOCK })        // the touch before a reading did nothing
+    }
+
+    /** «Vibrar cada 30°» is off by default; on, it ticks once per mark. «Calibrada» shows and vibrates when it closes by itself. */
+    @Test fun ticksAndCalibratedNotice() {
+        val s = fresh()
+        val felt = mutableListOf<com.zirakusa.brujula.ui.Feedback>()
+        s.feedback = { felt += it }
+        assertFalse(s.ticks)
+        s.onHeading(Heading(30f, Accuracy.HIGH)); assertTrue(felt.isEmpty())
+        s.changeTicks(true); assertTrue(CompassState(prefs).ticks)
+        s.onHeading(Heading(59.6f, Accuracy.HIGH)); s.onHeading(Heading(60.4f, Accuracy.HIGH)); s.onHeading(Heading(75f, Accuracy.HIGH))
+        assertEquals(listOf(com.zirakusa.brujula.ui.Feedback.TICK), felt)
+        felt.clear()
+        s.onAccuracy(Accuracy.LOW); assertEquals(Page.CALIBRATION, s.page)
+        s.onHeading(Heading(90.2f, Accuracy.LOW)); assertTrue(felt.isEmpty())             // no ticks while calibrating
+        s.onAccuracy(Accuracy.HIGH)
+        assertEquals(Page.COMPASS, s.page); assertTrue(s.calibratedNotice)
+        assertEquals(listOf(com.zirakusa.brujula.ui.Feedback.CALIBRATED), felt)
+        s.dismissCalibrated(); assertFalse(s.calibratedNotice)
+        s.onTilt(com.zirakusa.brujula.data.Tilt(0f, 0f, 1f)); assertTrue(s.tilt!!.level)
+        s.onPressure(1000f); assertEquals(1000f, s.pressure!!, 0f)
+    }
 }
