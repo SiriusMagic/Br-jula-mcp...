@@ -27,12 +27,12 @@ import com.zirakusa.brujula.ui.theme.CompassColors
  * The dial: a mark every 2°, a longer one every 30° with its number outside, the letters
  * N (with a small triangle in the accent) E S O inside, all turning with the heading so north stays north. The accent line
  * at the top stays still: it is where the phone points. Optional: the sun (yellow) and the place of «Ir a» (green arrow),
- * as directions in the same frame as [heading]. With a [locked] heading, a bar and a dot mark it on the ring of marks and
+ * as directions in the same frame as [heading], which is read while drawing: turning repaints the dial and recomposes nothing. With a [locked] heading, a bar and a dot mark it on the ring of marks and
  * an arc along that ring joins it to the top line ([arc] colour: how far off). In the middle, the level: a fixed cross in a ring and the bubble
  * ([bubble], -1…1 on each axis), green when [level].
  */
-@Composable fun Dial(heading: Float, letters: List<String>, modifier: Modifier = Modifier, target: Float? = null, sun: Float? = null,
-    locked: Float? = null, arc: Color = CompassColors.Accent, bubble: Pair<Float, Float>? = null, level: Boolean = false) {
+@Composable fun Dial(heading: () -> Float, letters: List<String>, modifier: Modifier = Modifier, target: Float? = null, sun: Float? = null,
+    locked: Float? = null, arc: (off: Float) -> Color = { Color.Unspecified }, bubble: Pair<Float, Float>? = null, level: Boolean = false) {
     val measurer = rememberTextMeasurer()
     val text = CompassColors.Text
     val tick = CompassColors.Tick
@@ -50,7 +50,9 @@ import com.zirakusa.brujula.ui.theme.CompassColors
     Canvas(modifier.aspectRatio(1f)) {
         val r = size.minDimension / 2
         val c = center
-        rotate(-heading, c) {
+        val now = heading()
+        val lockColor = locked?.let { arc(Angles.diff(now, it)) } ?: accent
+        rotate(-now, c) {
             for (deg in 0 until 360 step 2) {
                 val long = deg % 30 == 0
                 rotate(deg.toFloat(), c) {
@@ -75,18 +77,18 @@ import com.zirakusa.brujula.ui.theme.CompassColors
             // The locked heading: a bar across the ring of marks and a dot on it, turning with the dial.
             locked?.let {
                 rotate(it, c) {
-                    drawLine(arc, Offset(c.x, c.y - r * 0.92f), Offset(c.x, c.y - r * 0.70f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
-                    drawCircle(arc, 5.dp.toPx(), Offset(c.x, c.y - r * ARC))
+                    drawLine(lockColor, Offset(c.x, c.y - r * 0.92f), Offset(c.x, c.y - r * 0.70f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+                    drawCircle(lockColor, 5.dp.toPx(), Offset(c.x, c.y - r * ARC))
                 }
             }
         }
         // The deviation: an arc along the ring of marks, from the top line (where the phone points) to the lock.
         locked?.let {
-            val off = Angles.diff(heading, it)
+            val off = Angles.diff(now, it)
             val box = Size(r * ARC * 2, r * ARC * 2)
             val corner = Offset(c.x - r * ARC, c.y - r * ARC)
-            drawArc(arc.copy(alpha = 0.25f), -90f, off, useCenter = false, topLeft = corner, size = box, style = Stroke(r * 0.14f))
-            drawArc(arc, -90f, off, useCenter = false, topLeft = corner, size = box, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(lockColor.copy(alpha = 0.25f), -90f, off, useCenter = false, topLeft = corner, size = box, style = Stroke(r * 0.14f))
+            drawArc(lockColor, -90f, off, useCenter = false, topLeft = corner, size = box, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
         }
         bubble?.let { (bx, by) -> levelCross(r, bx, by, if (level) guide else muted, tick) }
         drawLine(accent, Offset(c.x, c.y - r * 0.995f), Offset(c.x, c.y - r * 0.70f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)

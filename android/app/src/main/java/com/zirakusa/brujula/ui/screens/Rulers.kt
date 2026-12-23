@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
  * Regla horizontal de rumbo, abajo: de 0° a 360° con una marca cada 5°, larga y con número cada 30° (cada 60° si no
  * caben); el indicador del acento marca hacia dónde apunta el teléfono y, si hay un «Ir a», una marca verde su rumbo.
  */
-@Composable fun HeadingRuler(heading: Float?, target: Float?, description: String, modifier: Modifier = Modifier) {
+@Composable fun HeadingRuler(heading: () -> Float?, target: Float?, description: String, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val style = TextStyle(fontFamily = CompassFonts.Mono, fontSize = 11.sp)
     val marks = remember { Scales.heading() }
@@ -51,7 +51,7 @@ import kotlin.math.roundToInt
         }
         target?.let { t -> drawLine(goal, Offset(x(Scales.headingFraction(t) * 360f), base - 16.dp.toPx()),
             Offset(x(Scales.headingFraction(t) * 360f), base), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round) }
-        heading?.let { h ->
+        heading()?.let { h ->
             val at = x(Scales.headingFraction(h) * 360f)
             drawLine(accent, Offset(at, base - 24.dp.toPx()), Offset(at, base + 2.dp.toPx()), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
         }

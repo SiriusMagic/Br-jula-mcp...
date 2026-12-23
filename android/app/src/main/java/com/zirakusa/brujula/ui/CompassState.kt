@@ -17,6 +17,7 @@ import com.zirakusa.brujula.data.Places
 import com.zirakusa.brujula.data.Sun
 import com.zirakusa.brujula.data.Fix
 import com.zirakusa.brujula.data.Heading
+import com.zirakusa.brujula.data.HeadingGlide
 import com.zirakusa.brujula.data.Deviation
 import com.zirakusa.brujula.data.TickDetector
 import com.zirakusa.brujula.data.Tilt
@@ -44,6 +45,11 @@ class CompassState(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     var heading by mutableFloatStateOf(0f); private set
+    /** The heading as drawn on this frame ([frame]): it moves between readings. Read it only while drawing. */
+    var drawnHeading by mutableFloatStateOf(0f); private set
+    /** Counts the readings: while nothing is moving, the frame loop sleeps until it changes. */
+    var readings by mutableIntStateOf(0); private set
+    private val glide = HeadingGlide()
     var hasReading by mutableStateOf(false); private set
     var hasCompass by mutableStateOf(true)
     /** The phone has an accelerometer: the level works (it needs no magnetometer). */
@@ -98,9 +104,15 @@ class CompassState(
     fun changePoints(next: Int) { points = if (next == 16) 16 else 8; prefs.edit { putInt(POINTS, points) } }
 
     fun onHeading(h: Heading) {
+        glide.reading(h.degrees, h.rate, h.nanos)
+        // The first one is shown at once; at rest nothing changes, so nothing is redrawn.
+        if (!hasReading) drawnHeading = glide.frame(h.nanos)
+        if (heading != h.degrees || h.rate != 0f) readings++
         heading = h.degrees; hasReading = true
         if (ticks && page == Page.COMPASS && tick.update(shownHeading)) feedback(Feedback.TICK)
     }
+    /** One frame of the drawing; false when nothing is left to move. */
+    fun frame(nanos: Long): Boolean { drawnHeading = glide.frame(nanos); return !glide.settled }
     fun onTilt(next: Tilt) { tilt = next }
     fun onPressure(hpa: Float) { pressure = hpa }
 
@@ -133,7 +145,10 @@ class CompassState(
     /** True north is used when it is chosen and the declination is known (it needs the position, not internet). */
     val usingTrueNorth get() = trueNorth && magnetic != null
     /** The heading shown: from true north when [usingTrueNorth], else magnetic. */
-    val shownHeading get() = magnetic?.takeIf { trueNorth }?.let { Geo.trueHeading(heading, it.declination) } ?: heading
+    val shownHeading get() = framed(heading)
+    /** The same for drawing, frame by frame: read it only inside a Canvas, so a turn repaints it and recomposes nothing. */
+    val drawnShown get() = framed(drawnHeading)
+    private fun framed(magneticDegrees: Float) = magnetic?.takeIf { trueNorth }?.let { Geo.trueHeading(magneticDegrees, it.declination) } ?: magneticDegrees
 
     /** A direction from true north, turned into the frame the dial uses (magnetic when the declination is unknown). */
     fun shown(trueBearing: Float) = if (usingTrueNorth) trueBearing else Angles.wrap(trueBearing - (magnetic?.declination ?: 0f))

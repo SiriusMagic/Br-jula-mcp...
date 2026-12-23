@@ -21,6 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -37,6 +39,7 @@ import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.ui.theme.CompassColors
 import com.zirakusa.brujula.ui.theme.CompassFonts
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /**
  * The main screen: the top bar, then two pages side by side (swipe): the compass and the bubble level, with two dots
@@ -48,6 +51,7 @@ import kotlinx.coroutines.delay
     // Back on the level page returns to the compass page (the app only closes from the compass).
     BackHandler(pager.currentPage != 0) { scope.launch { pager.animateScrollToPage(0) } }
     LaunchedEffect(state.calibratedNotice) { if (state.calibratedNotice) { delay(NOTICE_MS); state.dismissCalibrated() } }
+    FrameLoop(state)
     Box(Modifier.fillMaxSize().background(CompassColors.Background).systemBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             CompassTopBar(onSettings)
@@ -61,6 +65,17 @@ import kotlinx.coroutines.delay
             Text(stringResource(R.string.calibrated_notice), Modifier.clip(RoundedCornerShape(20.dp)).background(CompassColors.Guide)
                 .padding(horizontal = 18.dp, vertical = 10.dp), color = CompassColors.Background, fontSize = 15.sp, fontFamily = CompassFonts.Label)
         }
+    }
+}
+
+/**
+ * Moves the drawing on every frame while the phone turns; once it has settled it asks for no more frames until a reading
+ * changes something. The frames stop with the screen, so nothing is spent out of sight.
+ */
+@Composable fun FrameLoop(state: CompassState) = LaunchedEffect(state) {
+    while (true) {
+        val seen = state.readings
+        if (!withFrameNanos { state.frame(it) }) snapshotFlow { state.readings }.first { it != seen }
     }
 }
 

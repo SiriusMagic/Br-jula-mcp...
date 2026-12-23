@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,10 +40,12 @@ import kotlin.math.roundToInt
     if (!state.hasCompass) {
         Text(stringResource(R.string.no_compass), fontSize = 18.sp, color = CompassColors.Muted, fontFamily = CompassFonts.Label); return
     }
-    val i = Directions.index16(state.shownHeading, state.points)
+    // Worked out from the heading but only recomposed when the whole degree or the name changes.
+    val whole by remember(state) { derivedStateOf { state.shownHeading.roundToInt() % 360 } }
+    val i by remember(state) { derivedStateOf { Directions.index16(state.shownHeading, state.points) } }
     Column(horizontalAlignment = align) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (state.hasReading) "${state.shownHeading.roundToInt() % 360}°" else "—", fontSize = big,
+            Text(if (state.hasReading) "$whole°" else "—", fontSize = big,
                 fontFamily = CompassFonts.Mono, color = CompassColors.Text, maxLines = 1)
             if (state.hasReading) Text(stringArrayResource(R.array.directions_short_16)[i], Modifier.padding(bottom = 6.dp),
                 fontSize = big * 0.5f, fontFamily = CompassFonts.Label, color = CompassColors.Accent, maxLines = 1)
@@ -52,7 +56,7 @@ import kotlin.math.roundToInt
 }
 
 /** The colour of the deviation: green while on course, the accent once the phone has turned away. */
-@Composable fun deviationColor(d: Deviation?): Color = if (d == null || d.side == Deviation.Side.ON_COURSE) CompassColors.Guide else CompassColors.Accent
+fun deviationColor(side: Deviation.Side): Color = if (side == Deviation.Side.ON_COURSE) CompassColors.Guide else CompassColors.Accent
 
 /** The dial as a square of [side]: a touch anywhere on it locks the heading (and frees it again). */
 @Composable fun LockableDial(state: CompassState, side: Dp) {
@@ -62,22 +66,25 @@ import kotlin.math.roundToInt
     Box(Modifier.size(side).clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = label,
         enabled = state.hasReading) { state.toggleLock() }, contentAlignment = Alignment.Center) {
         val tilt = state.tilt
-        Dial(state.shownHeading, letters, Modifier.fillMaxSize(), target = state.toTarget?.second, sun = state.sun,
-            locked = state.lockedShown, arc = deviationColor(state.deviation), bubble = tilt?.bubble, level = tilt?.level == true)
+        Dial({ state.drawnShown }, letters, Modifier.fillMaxSize(), target = state.toTarget?.second, sun = state.sun,
+            locked = state.lockedShown, arc = { deviationColor(Deviation(it).side) }, bubble = tilt?.bubble, level = tilt?.level == true)
     }
 }
 
 /** Under the dial: the lock (or how to set it) and whether the phone lies level enough for the best reading. */
 @Composable fun DialFooter(state: CompassState, align: TextAlign = TextAlign.Center) = Column(Modifier.fillMaxWidth()) {
-    val d = state.deviation
+    // Whole degrees and side: the text only recomposes when one of them changes.
+    val d by remember(state) { derivedStateOf { state.deviation?.let { it.side to it.whole } } }
     val lock = state.lockedShown
-    if (d != null && lock != null) {
-        val off = when (d.side) {
+    val now = d
+    if (now != null && lock != null) {
+        val (side, whole) = now
+        val off = when (side) {
             Deviation.Side.ON_COURSE -> stringResource(R.string.lock_on_course)
-            Deviation.Side.RIGHT -> stringResource(R.string.lock_right, d.whole)
-            Deviation.Side.LEFT -> stringResource(R.string.lock_left, d.whole)
+            Deviation.Side.RIGHT -> stringResource(R.string.lock_right, whole)
+            Deviation.Side.LEFT -> stringResource(R.string.lock_left, whole)
         }
-        Text(off, Modifier.fillMaxWidth(), color = deviationColor(d), fontSize = 18.sp, fontFamily = CompassFonts.Label, textAlign = align)
+        Text(off, Modifier.fillMaxWidth(), color = deviationColor(side), fontSize = 18.sp, fontFamily = CompassFonts.Label, textAlign = align)
         Text(stringResource(R.string.lock_line, lock.roundToInt() % 360), Modifier.fillMaxWidth(), color = CompassColors.Muted,
             fontSize = 13.sp, textAlign = align)
     } else if (state.hasReading) {

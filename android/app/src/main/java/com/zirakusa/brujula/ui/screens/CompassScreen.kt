@@ -59,7 +59,7 @@ import com.zirakusa.brujula.ui.theme.CompassColors
         }
         AltitudeRuler(state.fix?.altitude, stringResource(R.string.altitude_scale), Modifier.width(64.dp).fillMaxHeight().padding(vertical = 8.dp))
     }
-    HeadingRuler(state.shownHeading.takeIf { state.hasReading }, state.toTarget?.second, stringResource(R.string.heading_scale),
+    HeadingRuler({ state.drawnShown.takeIf { state.hasReading } }, state.toTarget?.second, stringResource(R.string.heading_scale),
         Modifier.fillMaxWidth().height(46.dp))
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(16.dp))
         .background(CompassColors.Card).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -94,6 +94,6 @@ import com.zirakusa.brujula.ui.theme.CompassColors
         }
         AltitudeRuler(state.fix?.altitude, stringResource(R.string.altitude_scale), Modifier.width(64.dp).fillMaxHeight().padding(vertical = 6.dp))
     }
-    HeadingRuler(state.shownHeading.takeIf { state.hasReading }, state.toTarget?.second, stringResource(R.string.heading_scale),
+    HeadingRuler({ state.drawnShown.takeIf { state.hasReading } }, state.toTarget?.second, stringResource(R.string.heading_scale),
         Modifier.fillMaxWidth().height(46.dp))
 }

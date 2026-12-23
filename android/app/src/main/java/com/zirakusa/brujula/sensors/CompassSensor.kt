@@ -7,14 +7,16 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.Surface
 import com.zirakusa.brujula.data.Accuracy
-import com.zirakusa.brujula.data.AngleFilter
-import com.zirakusa.brujula.data.Angles
 import com.zirakusa.brujula.data.Heading
+import com.zirakusa.brujula.data.HeadingAxis
+import com.zirakusa.brujula.data.HeadingFilter
 import com.zirakusa.brujula.data.Tilt
+import com.zirakusa.brujula.data.VectorFilter
 
 /**
  * The phone's heading: the rotation vector sensor when there is one (the phone fuses gyroscope, accelerometer and
- * magnetometer), else accelerometer + magnetometer. Smoothed with [AngleFilter] and turned for the screen's rotation.
+ * magnetometer), else accelerometer + magnetometer. Turned for the screen's rotation, read flat or upright ([HeadingAxis])
+ * and smoothed by time with [HeadingFilter], at the pace meant for games (about 50 readings a second).
  * The magnetometer's accuracy says when to calibrate. It only listens while someone uses it ([start]/[stop]).
  */
 class CompassSensor(context: Context) : SensorEventListener {
@@ -35,7 +37,7 @@ class CompassSensor(context: Context) : SensorEventListener {
     var onAccuracy: (Accuracy) -> Unit = {}
     /** The raw magnetic field (µT, phone axes), for «Calibrar». */
     var onField: (Float, Float, Float) -> Unit = { _, _, _ -> }
-    /** Where «up» points in the screen's axes, for the level (same fused reading as the heading). */
+    /** Where «up» points in the screen's axes, for the level (the heading's fused reading, else the accelerometer alone). */
     var onTilt: (Tilt) -> Unit = {}
 
     @Volatile var latest: Heading? = null; private set
@@ -46,26 +48,27 @@ class CompassSensor(context: Context) : SensorEventListener {
     val running get() = synchronized(users) { users.isNotEmpty() }
 
     private val users = mutableSetOf<Any>()
-    private val filter = AngleFilter()
-    private val gravity = FloatArray(3)
-    private val field = FloatArray(3)
-    private var haveGravity = false
-    private var haveField = false
+    private val filter = HeadingFilter()
+    private val axis = HeadingAxis()
+    private val gravity = VectorFilter(0.1)
+    // The needle of phones without a rotation vector: a longer average here would drag behind the turn.
+    private val field = VectorFilter(0.02)
+    /** When the fused reading last gave the tilt; the accelerometer only gives it while there is none. */
+    private var fusedTiltAt = 0L
     private val matrix = FloatArray(9)
     private val remapped = FloatArray(9)
-    private val angles = FloatArray(3)
 
     fun start(user: Any) = synchronized(users) {
         if (!users.add(user) || users.size > 1 || manager == null) return@synchronized
-        filter.reset()
-        magnetometer?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-        if (magnetometer != null) rotationVector?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+        filter.reset(); axis.reset(); gravity.reset(); field.reset(); fusedTiltAt = 0L
+        magnetometer?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+        if (magnetometer != null) rotationVector?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         // Always heard when present: the level (and, without a rotation vector, the heading).
-        accelerometer?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+        accelerometer?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
     }
 
     fun stop(user: Any) = synchronized(users) {
-        if (users.remove(user) && users.isEmpty()) { manager?.unregisterListener(this); haveGravity = false; haveField = false }
+        if (users.remove(user) && users.isEmpty()) manager?.unregisterListener(this)
     }
 
     override fun onAccuracyChanged(sensor: Sensor, status: Int) {
@@ -82,40 +85,55 @@ class CompassSensor(context: Context) : SensorEventListener {
         when (event.sensor.type) {
             Sensor.TYPE_ROTATION_VECTOR -> SensorManager.getRotationMatrixFromVector(matrix, event.values)
             Sensor.TYPE_ACCELEROMETER -> {
-                lowPass(event.values, gravity, haveGravity); haveGravity = true
-                val tilt = Tilt.fromDevice(gravity[0], gravity[1], gravity[2], quarterTurns())
-                latestTilt = tilt; latestTiltAt = System.currentTimeMillis(); onTilt(tilt)
+                val g = gravity.update(event.values, event.timestamp)
+                if (event.timestamp - fusedTiltAt > FUSED_NS) publishTilt(Tilt.fromDevice(g[0], g[1], g[2], quarterTurns()))
                 if (magnetometer == null || rotationVector != null || !fused()) return
             }
             // With a rotation vector the magnetometer is only heard for its accuracy.
-            Sensor.TYPE_MAGNETIC_FIELD -> { noteAccuracy(event.accuracy); onField(event.values[0], event.values[1], event.values[2]); lowPass(event.values, field, haveField); haveField = true; if (rotationVector != null || !fused()) return }
+            Sensor.TYPE_MAGNETIC_FIELD -> {
+                noteAccuracy(event.accuracy); onField(event.values[0], event.values[1], event.values[2])
+                field.update(event.values, event.timestamp)
+                if (rotationVector != null || !fused()) return
+            }
             else -> return
         }
-        publish()
+        publish(event.timestamp)
+        // The gyroscope is in this one: the tilt keeps up with the hand and running does not shake it.
+        if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
+            fusedTiltAt = event.timestamp
+            publishTilt(Tilt(remapped[6], remapped[7], remapped[8]))
+        }
     }
 
-    private fun fused() = haveGravity && haveField && SensorManager.getRotationMatrix(matrix, null, gravity, field)
+    private fun fused() = gravity.ready && field.ready && SensorManager.getRotationMatrix(matrix, null, gravity.value, field.value)
 
-    private fun publish() {
-        val (x, y) = when (displayRotation()) {
-            Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
-            Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
-            Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
-            else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
-        }
-        SensorManager.remapCoordinateSystem(matrix, x, y, remapped)
-        SensorManager.getOrientation(remapped, angles)
-        val degrees = filter.update(Angles.wrap(Math.toDegrees(angles[0].toDouble()).toFloat()))
-        val heading = Heading(degrees, accuracy)
+    private fun publish(nanos: Long) {
+        remap(matrix, remapped, displayRotation())
+        val degrees = filter.update(axis.update(remapped, nanos), nanos)
+        val heading = Heading(degrees, accuracy, rate = filter.rate, nanos = System.nanoTime())
         latest = heading; latestAt = System.currentTimeMillis()
         onHeading(heading)
     }
+
+    private fun publishTilt(tilt: Tilt) { latestTilt = tilt; latestTiltAt = System.currentTimeMillis(); onTilt(tilt) }
 
     private fun quarterTurns() = when (displayRotation()) {
         Surface.ROTATION_90 -> 1; Surface.ROTATION_180 -> 2; Surface.ROTATION_270 -> 3; else -> 0
     }
 
-    private fun lowPass(input: FloatArray, output: FloatArray, warm: Boolean) {
-        for (i in 0..2) output[i] = if (warm) output[i] + 0.25f * (input[i] - output[i]) else input[i]
+    companion object {
+        /** Without a fused reading for this long, the accelerometer gives the tilt. */
+        private const val FUSED_NS = 500_000_000L
+
+        /** A device rotation matrix turned to the screen's axes for its rotation (Surface.ROTATION_*). */
+        fun remap(matrix: FloatArray, out: FloatArray, rotation: Int) {
+            val (x, y) = when (rotation) {
+                Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+            }
+            SensorManager.remapCoordinateSystem(matrix, x, y, out)
+        }
     }
 }

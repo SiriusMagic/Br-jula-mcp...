@@ -17,7 +17,9 @@ enum class Accuracy(val key: String) {
 }
 
 /** One heading: degrees clockwise from magnetic north (0 ≤ d < 360). [declination] is east-positive, when known. */
-data class Heading(val degrees: Float, val accuracy: Accuracy, val declination: Float? = null) {
+data class Heading(val degrees: Float, val accuracy: Accuracy, val declination: Float? = null,
+    /** Degrees per second it is turning (clockwise positive) and when it was read (System.nanoTime), to draw between readings. */
+    val rate: Float = 0f, val nanos: Long = 0) {
     val trueDegrees get() = declination?.let { Angles.wrap(degrees + it) }
 }
 
@@ -30,7 +32,7 @@ data class Fix(val latitude: Double, val longitude: Double, val accuracyM: Float
     val at get() = LatLon(latitude, longitude)
 }
 
-/** Angle arithmetic on the circle: wrap, shortest difference and smoothing that never spins the long way round. */
+/** Angle arithmetic on the circle: wrap and shortest difference (never the long way round). */
 object Angles {
     fun wrap(degrees: Float): Float = ((degrees % 360f) + 360f) % 360f
 
@@ -39,23 +41,6 @@ object Angles {
         val d = wrap(to - from)
         return if (d > 180f) d - 360f else d
     }
-}
-
-/**
- * Low-pass filter for the heading: each reading moves the shown angle a share ([alpha]) of the shortest way to it, so
- * 359° → 1° turns 2°, not 358°. Small jitters (under [deadband]) are ignored so the dial stays still on a table.
- */
-class AngleFilter(private val alpha: Float = 0.15f, private val deadband: Float = 0.2f) {
-    var value: Float? = null; private set
-
-    fun update(target: Float): Float {
-        val now = value ?: return Angles.wrap(target).also { value = it }
-        val d = Angles.diff(now, target)
-        if (abs(d) < deadband) return now
-        return Angles.wrap(now + alpha * d).also { value = it }
-    }
-
-    fun reset() { value = null }
 }
 
 /** Names of the directions (8 or 16 points). The screen uses string resources; these Spanish ones go out by MCP. */

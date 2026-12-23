@@ -1,7 +1,6 @@
 package com.zirakusa.brujula
 
 import com.zirakusa.brujula.data.Accuracy
-import com.zirakusa.brujula.data.AngleFilter
 import com.zirakusa.brujula.data.Angles
 import com.zirakusa.brujula.data.Directions
 import com.zirakusa.brujula.data.Dms
@@ -13,7 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The compass's pure rules: angles on the circle, smoothing, direction names, degrees-minutes-seconds, accuracy. */
+/** The compass's pure rules: angles on the circle, direction names, degrees-minutes-seconds, accuracy. */
 class CompassMathTest {
     @Test fun anglesWrapAndTakeTheShortWay() {
         assertEquals(0f, Angles.wrap(360f), 0f)
@@ -23,18 +22,6 @@ class CompassMathTest {
         assertEquals(-2f, Angles.diff(1f, 359f), 1e-4f)
         assertEquals(180f, Angles.diff(0f, 180f), 1e-4f)
         assertEquals(-90f, Angles.diff(90f, 0f), 1e-4f)
-    }
-
-    @Test fun filterSmoothsAcrossNorthWithoutSpinning() {
-        val f = AngleFilter(alpha = 0.5f, deadband = 0f)
-        assertEquals(350f, f.update(350f), 0f)           // the first reading is taken as it is
-        assertEquals(355f, f.update(0f), 1e-3f)          // half of the 10° turn, through north
-        assertEquals(357.5f, f.update(0f), 1e-3f)
-        val g = AngleFilter(alpha = 0.5f, deadband = 0f).apply { update(359f) }
-        assertEquals(0f, g.update(1f), 1e-3f)            // 359 → 1 goes 1° forward, never 179° back
-        val still = AngleFilter(alpha = 0.5f, deadband = 0.5f).apply { update(100f) }
-        assertEquals(100f, still.update(100.3f), 0f)     // tiny jitter ignored
-        still.reset(); assertNull(still.value)
     }
 
     @Test fun eightAndSixteenPointNames() {
