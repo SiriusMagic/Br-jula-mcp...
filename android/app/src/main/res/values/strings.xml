@@ -134,7 +134,6 @@
     <string name="microtesla">%1$d µT</string>
     <string name="field_strong">Campo demasiado fuerte: aleja el teléfono de imanes, altavoces, fundas con imán, metal o el cargador.</string>
     <string name="field_weak">Campo demasiado débil: el sensor puede estar mal. Prueba al aire libre.</string>
-    <string name="mcp_no_arka">Instala Arka para activar el Modo MCP.</string>
     <string name="altitude_label">Altitud</string>
     <string name="altitude_unknown">Sin altitud todavía: llega con el GPS</string>
     <string name="stat_accuracy">PRECISIÓN</string>
@@ -233,4 +232,16 @@
     <string name="turn_by_compass">Este teléfono no tiene el sensor de giro sin imán: se mide con la brújula y el metal cercano puede moverla.</string>
     <string name="turn_none">Este teléfono no tiene sensores para medir el giro.</string>
     <string name="turn_disclaimer">Es una ayuda para orientarte, no un instrumento médico ni deportivo certificado. Mira por dónde te mueves.</string>
+    <!-- Lo que pide Arka -->
+    <string name="requests_channel">Peticiones de Arka</string>
+    <string name="ask_title">Arka necesita que confirmes algo</string>
+    <string name="ask_hint">Toca para verlo entero en Brújula. No pasa nada si no lo confirmas allí.</string>
+    <string name="ask_confirm">Confirmar</string>
+    <string name="ask_no">No</string>
+    <string name="ask_gone">Esa petición ya no está. Pídela de nuevo si la necesitas.</string>
+    <string name="ask_changed">Algo cambió desde que se pidió: no se hizo nada.</string>
+    <string name="ask_place">Arka pide saber dónde estás. Si confirmas, durante 10 minutos podrá leer:</string>
+    <string name="ask_place_here">La posición exacta de este teléfono</string>
+    <string name="ask_place_saved">Las coordenadas de «Mis lugares»</string>
+    <string name="ask_place_done">Listo. Vuelve a preguntárselo a Arka.</string>
 </resources>

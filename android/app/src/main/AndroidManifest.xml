@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only to tell the person that Arka asks for something; asked once, when they turn the connection on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Latitude and longitude under the dial, only if the user allows it (asked politely, optional). No Google services. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

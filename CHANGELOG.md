@@ -1,3 +1,37 @@
+# Brújula 1.1.1: tu ubicación solo sale si la confirmas
+
+> **No probado en un teléfono real.** Pasa las pruebas en el ordenador, con datos inventados y ataques simulados.
+>
+> **Reduce el riesgo, no lo elimina.** Una app con permiso de **accesibilidad** puede leer la pantalla y tocar por ti: contra
+> eso esta app no puede hacer nada. Los códigos en los nombres se reconocen por patrones: puede escaparse alguno.
+
+**Fallos corregidos**
+- **La IA podía saber dónde estás en cualquier momento.** Con la conexión encendida y el permiso de ubicación dado,
+  `compass_location` respondía con tu posición exacta sin avisarte, y `compass_points` daba las coordenadas de «Mis
+  lugares» (tu casa, por ejemplo) y tu distancia a cada uno. `compass_route` hasta un punto también delataba dónde estabas.
+- **Los nombres de tus lugares salían tal cual**, aunque llevaran una clave. Ahora los códigos salen como `••••••`.
+
+**Lo que pide la IA**
+- Espera tu «Confirmar» dentro de Brújula: leer tu ubicación. *Arka: «¿dónde estoy?».* Si aceptas, puede leer durante **10
+  minutos** tu posición y las coordenadas de «Mis lugares»; después se cierra solo. Tras confirmar, vuelve a preguntárselo.
+- Como mucho 3 peticiones esperando y 5 cada diez
+  minutos (`TOO_MANY`); caducan en una hora. La notificación no tiene botones ni dice de qué se trata.
+- Siguen inmediatos: el rumbo, el nivel, la presión, el giro, los nombres de tus lugares y la distancia entre ellos.
+- El rumbo sigue diciendo la declinación magnética, que solo da una idea de la región.
+
+**Órdenes de otras apps**
+- Cualquier app puede abrir Brújula, pero solo se muestra algo: nada se confirma, se borra ni se enciende desde fuera, y las
+  órdenes no se repiten al volver desde las apps recientes.
+
+**Permiso nuevo:** notificaciones, para avisarte de lo que pide Arka. Se pide una vez, al encender la conexión.
+
+**Conexión con Arka**
+- **Solo tú la enciendes, dentro de Brújula** (Ajustes › Conexión IPC con Gateway Hub).
+- **Dura 1, 7 o 30 días** (7 de fábrica). **Al actualizar queda apagada** y la app lo explica una vez.
+- **Toda petición va firmada**, siempre. Las versiones de Arka que no firman dejan de funcionar.
+
+**Lo que pierdes:** un toque cada vez que Arka necesite saber dónde estás, y encender de nuevo la conexión cada cierto tiempo.
+
 # Brújula 1.1.0: Alineación en 3D, Giro para deporte y rumbo sin retraso
 
 - **Alineación** sustituye al nivel de burbuja, en su página (tarjeta bajo la esfera o desliza a la izquierda) y en el

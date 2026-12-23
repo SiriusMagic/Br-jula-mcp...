@@ -24,6 +24,16 @@ Reglas:
 - El rumbo fijado se guarda en grados magnéticos (`ajustes` › `locked`): la desviación es la misma desde cualquier norte y `compass_deviation` lo lee de ahí.
 - `assets/familia/` sustituye la privacidad y las licencias genéricas de la familia por las de Brújula.
 
+## Quién hace cada cosa (1.1.1)
+- **La IA propone, la persona hace.** La herramienta guarda una petición congelada (`data/Requests.kt`) y `AskNotes` avisa sin
+  botones ni datos; `AskDesk` la enseña entera y la hace una vez, solo si sigue siendo la que se conoce. La respuesta lleva
+  `needs_confirmation: true, done: false`.
+- **`MainActivity.handle`** es la única entrada de órdenes: solo muestra algo e ignora las repetidas desde recientes.
+- **Ubicación:** `data/Values.kt` › `LocationPass` guarda cuándo dijiste que sí; vale 10 minutos y atrasar el reloj no lo alarga.
+  Sin él, `compass_location` y `compass_route` desde aquí piden permiso, y `compass_points` da nombres y distancias entre puntos
+  sin coordenadas (`location_hidden: true`).
+- **Nombres:** pasan por `Secrets` al salir, y se buscan ya tapados para que no se puedan adivinar.
+
 ## Ajustes compartidos (módulo `familia/`)
 `android/familia` trae los Ajustes que toda la familia copia de Stone: Temas y personalización (`LookPage`: vista previa,
 tema, acento con «Mío», tamaño de letra, icono), Pantalla inmersiva, Idioma, Conexión IPC con Gateway Hub, Opiniones y sugerencias (con

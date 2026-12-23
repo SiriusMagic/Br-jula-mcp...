@@ -4,7 +4,7 @@ Brújula Android con el diseño grafito de la familia (esfera que gira, grados g
 coordenadas). La meta del proyecto es que una IA (Claude, ChatGPT…) pueda **leer el rumbo y la ubicación** del teléfono
 por MCP, igual que Stone, Luma, Calculadora y Notas.
 
-## Estado (1.1.0)
+## Estado (1.1.1)
 
 > **Desde 0.8.1 hay que desinstalar una vez:** la clave de firma cambió; los ajustes y lugares guardados se pierden.
 
@@ -24,11 +24,11 @@ por MCP, igual que Stone, Luma, Calculadora y Notas.
 - «Calibrar la Brújula» aparece sola cuando la precisión baja; al terminar, aviso «Brújula calibrada» y vibración.
 - Ajustes: Rumbos, «Vibrar cada 30°» (apagado), Calibrar y los de la familia (Temas, Idioma, Conexión IPC con Gateway Hub…).
 - Disposición lado a lado en horizontal y en pantallas de 600 dp o más.
-- **Conexión IPC con Gateway Hub** (solo lectura): `compass_heading`, `compass_location`, `compass_points`,
+- **Conexión IPC con Gateway Hub** (solo lectura; tu ubicación y las coordenadas de tus lugares salen solo si lo confirmas dentro de Brújula, 10 minutos cada vez): `compass_heading`, `compass_location`, `compass_points`,
   `compass_route`, `compass_deviation`, `compass_level`, `compass_pressure` y `compass_turn`.
 - Sin permiso de internet; sin anuncios, telemetría ni copias en la nube. Licencia Apache 2.0 (`LICENSE`).
 
-APK: [`android/Brujula-1.1.0.apk`](android/Brujula-1.1.0.apk) (`com.zirakusa.brujula`, firmado como Stone y Gateway Hub).
+APK: [`android/Brujula-1.1.1.apk`](android/Brujula-1.1.1.apk) (`com.zirakusa.brujula`, firmado como Stone y Gateway Hub).
 
 ## Compilar y probar
 

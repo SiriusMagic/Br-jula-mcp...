@@ -1,5 +1,8 @@
 package com.zirakusa.brujula.mcp
 
+import com.zirakusa.brujula.data.Ask
+import com.zirakusa.brujula.data.Asked
+import com.zirakusa.brujula.data.Secrets
 import com.zirakusa.brujula.data.Alignment
 import com.zirakusa.brujula.data.Barometer
 import com.zirakusa.brujula.data.Deviation
@@ -31,6 +34,10 @@ sealed interface Place {
 
 /** What the tools read; the app gives the phone's sensors (see LiveCompass), tests a fake. Nothing here can change anything. */
 interface CompassData {
+    /** The person allowed Arka the position a moment ago ([com.zirakusa.brujula.data.LocationPass]). */
+    val sharesPlace: Boolean
+    /** Keeps what only the person can allow, for a tap inside the app. */
+    fun ask(ask: Ask): Asked
     val hasCompass: Boolean
     /** A fresh heading, waiting a moment for the sensor if the screen is closed; null when none came in time. */
     suspend fun heading(): Heading?
@@ -61,11 +68,16 @@ interface CompassData {
 class ToolFailure(val code: String, message: String) : Exception(message)
 
 /**
- * The compass's MCP tools, all read-only: the heading, the position, the saved points (a map of nodes) and the route
+ * The compass's MCP tools, all read-only. Where the phone is, and where the saved places are, leave only after the person says
+ * yes inside Brújula ([PLACE]): the heading, the position, the saved points (a map of nodes) and the route
  * between them. Saving or removing a point is only done on the phone, with a touch. Arguments are checked one by one (an unknown
  * one is refused); nothing is ever run as code.
  */
 object CompassTools {
+    /** The only request there is: Arka may read the position for a while. */
+    const val PLACE = "compass_location"
+    fun still(ask: Ask) = ask.kind == PLACE && ask.args == "{}"
+
     class Tool(val name: String, val description: String, val schema: JSONObject)
 
     private fun schema(vararg props: Pair<String, JSONObject>) = JSONObject()
@@ -78,13 +90,15 @@ object CompassTools {
             schema("points" to JSONObject().put("type", "integer").put("enum", JSONArray(listOf(8, 16)))
                 .put("description", "Direction names with 8 (Noroeste) or 16 (Nornoroeste) points. Default 8."))),
         Tool("compass_location", "The phone's latitude and longitude, decimal and in degrees-minutes-seconds, with the accuracy " +
-            "in metres. Fails with NO_PERMISSION if the user has not allowed location, NO_FIX if there is no position yet.", schema()),
+            "in metres. The person must allow it inside Brújula first: needs_confirmation is true and nothing is shared until they tap " +
+            "there; then ask again within ${com.zirakusa.brujula.data.LocationPass.MINUTES} minutes. Fails with NO_PERMISSION if the user has not allowed location, NO_FIX if there is no position yet.", schema()),
         Tool("compass_points", "The points saved in Brújula («Mis lugares»), in order: number, name, latitude and longitude " +
             "(decimal and degrees-minutes-seconds), where each sits on the node map (metres east and north of the group's centre) " +
-            "and, when the phone's position is known, the distance and direction (from true north) from here.", schema()),
+            "and, when the phone's position is known, the distance and direction (from true north) from here. Coordinates and distances " +
+            "from here are null (location_hidden) until the person allows the location (see compass_location).", schema()),
         Tool("compass_route", "Distance and direction (degrees from true north and its name) between saved points. Without " +
             "arguments: the whole route through every point in the order saved, leg by leg, with the total. With «to» only: " +
-            "from where the phone is to that point. With «from» and «to»: between two saved points. A point is its number (1, 2…) " +
+            "from where the phone is to that point (it tells the position, so the person allows it first, as in compass_location). With «from» and «to»: between two saved points. A point is its number (1, 2…) " +
             "or its name. NOT_FOUND when a point does not exist or there are fewer than two.",
             schema("from" to JSONObject().put("type", "string").put("description", "A saved point: its number or name."),
                 "to" to JSONObject().put("type", "string").put("description", "A saved point: its number or name."))),
@@ -211,29 +225,40 @@ object CompassTools {
             ?: throw ToolFailure("BAD_ARGUMENT", "«$key» must be a point's number or name (1 to 60 characters).")
     }
 
-    private fun here(data: CompassData): LatLon? = (data.place() as? Place.At)?.fix?.at
+    /** Names the person wrote leave without their keys, and are looked for as they leave: guessing one says nothing. */
+    private fun named(data: CompassData) = data.saved().map { it.copy(name = Secrets.mask(it.name)) }
+
+    /** Asks the person, once, for the position. */
+    private fun askPlace(data: CompassData): JSONObject = when (data.ask(Ask(PLACE))) {
+        Asked.WAITING -> JSONObject().put("needs_confirmation", true).put("done", false)
+            .put("message", "Nothing was shared. The person has to allow the location inside Brújula; after that, ask again.")
+        Asked.TOO_MANY -> throw ToolFailure("TOO_MANY", "Too many requests: the person has to answer the ones waiting in Brújula first.")
+        Asked.SILENT -> throw ToolFailure("NOTIFICATIONS_OFF", "Brújula's notifications are off, so it can't ask the person. Nothing was shared.")
+    }
 
     private fun points(data: CompassData): JSONObject {
-        val saved = data.saved()
-        val from = here(data)
+        val saved = named(data)
+        val shares = data.sharesPlace
+        val at = (data.place() as? Place.At)?.fix?.at
+        val from = at.takeIf { shares }
         val map = NodeMap.of(saved)
         val list = JSONArray()
         saved.forEachIndexed { i, p ->
             val node = map.nodes[i]
             list.put(JSONObject().put("number", i + 1).put("name", p.name)
-                .put("latitude", round(p.at.latitude, 6)).put("longitude", round(p.at.longitude, 6))
-                .put("latitude_dms", Dms.format(p.at.latitude) + if (Dms.isNorth(p.at.latitude)) " N" else " S")
-                .put("longitude_dms", Dms.format(p.at.longitude) + if (Dms.isEast(p.at.longitude)) " E" else " W")
+                .put("latitude", if (shares) round(p.at.latitude, 6) else JSONObject.NULL).put("longitude", if (shares) round(p.at.longitude, 6) else JSONObject.NULL)
+                .put("latitude_dms", if (shares) Dms.format(p.at.latitude) + (if (Dms.isNorth(p.at.latitude)) " N" else " S") else JSONObject.NULL)
+                .put("longitude_dms", if (shares) Dms.format(p.at.longitude) + (if (Dms.isEast(p.at.longitude)) " E" else " W") else JSONObject.NULL)
                 .put("east_m", round(node.x, 1)).put("north_m", round(node.y, 1))
                 .put("distance_m", from?.let { round(Geo.distance(it, p.at), 1) } ?: JSONObject.NULL)
                 .put("bearing", from?.let { round(Geo.bearing(it, p.at).toDouble(), 1) } ?: JSONObject.NULL)
                 .put("direction", from?.let { Directions.spanish(Geo.bearing(it, p.at), 16) } ?: JSONObject.NULL))
         }
-        return JSONObject().put("count", saved.size).put("max", Places.MAX).put("position_known", from != null).put("points", list)
+        return JSONObject().put("count", saved.size).put("max", Places.MAX).put("position_known", at != null).put("location_hidden", !shares).put("points", list)
     }
 
     private fun route(fromName: String?, toName: String?, data: CompassData): JSONObject {
-        val saved = data.saved()
+        val saved = named(data)
         fun find(q: String) = NodeMap.find(saved, q)?.let { saved[it] } ?: throw ToolFailure("NOT_FOUND", "No saved point «$q».")
         val legs: List<Leg> = when {
             fromName != null && toName == null -> throw ToolFailure("BAD_ARGUMENT", "Give «to» too (or only «to» to start from here).")
@@ -243,7 +268,7 @@ object CompassTools {
                 val at = when (val p = data.place()) {
                     Place.NoPermission -> throw ToolFailure("NO_PERMISSION", "The user has not allowed location for Brújula.")
                     Place.NoFix -> throw ToolFailure("NO_FIX", "No position yet (no GPS or network fix). Try again outdoors in a moment.")
-                    is Place.At -> p.fix.at
+                    is Place.At -> if (data.sharesPlace) p.fix.at else return askPlace(data)
                 }
                 listOf(NodeMap.leg(Saved(NodeMap.HERE, at), to))
             }
@@ -261,7 +286,7 @@ object CompassTools {
     private fun location(data: CompassData): JSONObject = when (val p = data.place()) {
         Place.NoPermission -> throw ToolFailure("NO_PERMISSION", "The user has not allowed location for Brújula.")
         Place.NoFix -> throw ToolFailure("NO_FIX", "No position yet (no GPS or network fix). Try again outdoors in a moment.")
-        is Place.At -> {
+        is Place.At -> if (!data.sharesPlace) askPlace(data) else {
             val f = p.fix
             JSONObject().put("latitude", round(f.latitude, 6)).put("longitude", round(f.longitude, 6))
                 .put("latitude_dms", Dms.format(f.latitude) + if (Dms.isNorth(f.latitude)) " N" else " S")

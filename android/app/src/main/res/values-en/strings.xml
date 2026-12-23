@@ -130,7 +130,6 @@
     <string name="microtesla">%1$d µT</string>
     <string name="field_strong">Field too strong: move the phone away from magnets, speakers, magnetic cases, metal or the charger.</string>
     <string name="field_weak">Field too weak: the sensor may be off. Try outdoors.</string>
-    <string name="mcp_no_arka">Install Arka to turn MCP mode on.</string>
     <string name="altitude_label">Altitude</string>
     <string name="altitude_unknown">No altitude yet: it comes with GPS</string>
     <string name="stat_accuracy">ACCURACY</string>
@@ -227,4 +226,16 @@
     <string name="turn_by_compass">This phone has no turn sensor without a magnetometer: the compass measures it, and metal nearby can move it.</string>
     <string name="turn_none">This phone has no sensors to measure a turn.</string>
     <string name="turn_disclaimer">It helps you find your bearings; it is not a certified medical or sports instrument. Watch where you move.</string>
+    <!-- What Arka asks for -->
+    <string name="requests_channel">Requests from Arka</string>
+    <string name="ask_title">Arka needs you to confirm something</string>
+    <string name="ask_hint">Tap to see it whole in Brújula. Nothing happens unless you confirm it there.</string>
+    <string name="ask_confirm">Confirm</string>
+    <string name="ask_no">No</string>
+    <string name="ask_gone">That request is gone. Ask again if you need it.</string>
+    <string name="ask_changed">Something changed since it was asked: nothing was done.</string>
+    <string name="ask_place">Arka asks where you are. If you confirm, for 10 minutes it will be able to read:</string>
+    <string name="ask_place_here">This phone\'s exact position</string>
+    <string name="ask_place_saved">The coordinates of “My places”</string>
+    <string name="ask_place_done">Done. Ask Arka again.</string>
 </resources>

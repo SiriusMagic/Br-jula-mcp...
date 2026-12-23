@@ -41,11 +41,13 @@ import com.zirakusa.familia.ui.AccentChoices
 
 /**
  * «Ajustes»: Rumbos (8 o 16), «Vibrar cada 30°» and Calibrar, then the family's settings from Stone (module `familia`): Temas y
- * personalización (with «Negro puro»), Pantalla inmersiva, Idioma, Modo MCP (opens Arka), Opiniones y sugerencias and
+ * personalización (with «Negro puro»), Pantalla inmersiva, Idioma, Conexión IPC con Gateway Hub, Opiniones y sugerencias and
  * Sobre Brújula.
  */
-@Composable fun SettingsScreen(state: CompassState, onMcp: () -> Unit, onCalibrate: () -> Unit, onBack: () -> Unit) {
+@Composable fun SettingsScreen(state: CompassState, onCalibrate: () -> Unit, onBack: () -> Unit) {
     var page by rememberSaveable { mutableStateOf<FamiliaPage?>(null) }
+    // Arka asked for the connection: its page, where only the person turns it on.
+    androidx.compose.runtime.LaunchedEffect(state.openHub) { if (state.openHub) { page = FamiliaPage.HUB; state.openHub = false } }
     page?.let { shown ->
         FamiliaPageScreen(shown, { page = it }) { AppLook(state) }
         return

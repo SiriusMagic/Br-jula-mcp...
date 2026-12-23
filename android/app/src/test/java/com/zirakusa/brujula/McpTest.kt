@@ -23,6 +23,11 @@ class McpTest {
     /** A fake compass: the tests set what the sensors would say. */
     private class Fake : CompassData {
         override var hasCompass = true
+        /** The person allowed the position a moment ago. */
+        override var sharesPlace = true
+        val asked = mutableListOf<com.zirakusa.brujula.data.Ask>()
+        var answer = com.zirakusa.brujula.data.Asked.WAITING
+        override fun ask(ask: com.zirakusa.brujula.data.Ask) = answer.also { if (it == com.zirakusa.brujula.data.Asked.WAITING) asked += ask }
         var reading: Heading? = Heading(288.04f, Accuracy.HIGH, declination = -3.5f)
         override var calibrating = false
         var where: Place = Place.At(Fix(-3.606389, -79.085278, 12.5f, 1_763_000_000_000))
@@ -90,6 +95,32 @@ class McpTest {
         assertEquals(-3.606389, p.getDouble("latitude"), 1e-9); assertEquals(-79.085278, p.getDouble("longitude"), 1e-9)
         assertEquals("3°36′23″ S", p.getString("latitude_dms")); assertEquals("79°05′07″ W", p.getString("longitude_dms"))
         assertEquals(12.5, p.getDouble("accuracy_m"), 1e-9); assertEquals(42, p.getInt("age_seconds"))
+    }
+
+    /** Where the phone is and where the saved places are never leave on the AI's word: 1.1.0 told them at once. */
+    @Test fun thePositionWaitsForThePerson() {
+        data.sharesPlace = false
+        for ((name, args) in listOf("compass_location" to JSONObject(), "compass_route" to JSONObject().put("to", "Coche"))) {
+            val r = ok(name, args)
+            assertTrue(r.getBoolean("needs_confirmation")); assertFalse(r.getBoolean("done"))
+            assertEquals(setOf("needs_confirmation", "done", "message"), r.keys().asSequence().toSet())
+        }
+        assertEquals(List(2) { com.zirakusa.brujula.data.Ask("compass_location") }, data.asked)
+        val p = ok("compass_points"); assertTrue(p.getBoolean("location_hidden")); val text = p.toString()
+        for (secret in listOf("3.6", "79.0", "3°", "79°")) assertFalse(text, secret in text)
+        p.getJSONArray("points").getJSONObject(0).let { for (k in listOf("latitude", "longitude_dms", "distance_m", "bearing", "direction")) assertTrue(k, it.isNull(k)); assertEquals("Coche", it.getString("name")) }
+        // The way between two saved points says nothing of where they are.
+        assertEquals(1, ok("compass_route").getJSONArray("legs").length()); assertEquals(2, data.asked.size)
+        data.answer = com.zirakusa.brujula.data.Asked.TOO_MANY; assertEquals("TOO_MANY", code("compass_location"))
+        data.answer = com.zirakusa.brujula.data.Asked.SILENT; assertEquals("NOTIFICATIONS_OFF", code("compass_location"))
+    }
+
+    /** A code somebody wrote in the name of a place doesn't leave, nor can it be guessed by asking for it. */
+    @Test fun namesLeaveWithoutKeys() {
+        data.points = data.points + com.zirakusa.brujula.data.Place("Garaje clave 48392017", com.zirakusa.brujula.data.LatLon(-3.6, -79.08))
+        assertFalse("48392017" in ok("compass_points").toString()); assertFalse("48392017" in ok("compass_route").toString())
+        assertEquals("NOT_FOUND", code("compass_route", JSONObject().put("from", "1").put("to", "48392017")))
+        assertFalse("48392017" in ok("compass_route", JSONObject().put("from", "1").put("to", "3")).toString())
     }
 
     /** «Mis lugares» as nodes, and the route: whole, from here, or between two points (by number or name). */
@@ -286,8 +317,26 @@ class McpTest {
         assertEquals("NOT_SAME_DEVELOPER", ask("tool", arka = false).getString("error"))
         assertEquals("IPC_OFF", ask("tool").getString("error"))
         com.zirakusa.familia.hub.HubIpc.enable(true)
-        assertEquals(2, JSONObject(ask("tool").getString("response")!!).getInt("id"))
-        assertEquals("IPC_ONLY", ask("link").getString("error"))
-        com.zirakusa.familia.hub.HubIpc.enable(false)
+        // Without a signed session nothing runs, not even with the switch on (1.0.0 let the first ones through).
+        assertEquals("NO_SESSION", ask("tool").getString("error"))
+        val key = ByteArray(32) { 9 }
+        val hub = com.zirakusa.familia.hub.HubIpc
+        fun send(method: String, extras: android.os.Bundle) = hub.answer(method, extras, true, "com.zirakusa.gatewayhub", run = { com.zirakusa.brujula.mcp.McpMode.local(it) })
+        send("handshake", android.os.Bundle().apply { putString("key", com.zirakusa.familia.hub.HubSession.encode(key)) })
+        assertEquals("BAD_NONCE", ask("tool").getString("error"))
+        val request = """{"jsonrpc":"2.0","id":2,"method":"tools/list"}"""
+        fun signed(n: Int, at: Long, body: String = request, sent: String = body) = android.os.Bundle().apply {
+            val nonce = com.zirakusa.familia.hub.HubSession.encode(ByteArray(16) { n.toByte() })
+            putString("request", sent); putString("nonce", nonce); putLong("at", at)
+            putString("mac", com.zirakusa.familia.hub.HubSession.run { encode(hmac(key, request(nonce, at, body))) })
+        }
+        val now = System.currentTimeMillis()
+        assertEquals(2, JSONObject(send("tool", signed(1, now)).getString("response")!!).getInt("id"))
+        assertEquals("REPLAY", send("tool", signed(1, now)).getString("error"))
+        assertEquals("STALE", send("tool", signed(2, now - 120_000)).getString("error"))
+        assertEquals("BAD_MAC", send("tool", signed(3, now, sent = request.replace("list", "call"))).getString("error"))
+        // Off, Arka can only ask: a notification, never the switch.
+        hub.enable(false)
+        assertEquals("NEEDS_PERSON", send("connect", android.os.Bundle()).getString("error")); assertFalse(hub.enabled)
     }
 }

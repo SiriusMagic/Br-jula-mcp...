@@ -46,7 +46,8 @@ class McpHandler(private val tokens: () -> List<Token>, private val data: Compas
                 .put("instructions", "The compass of the user's phone. compass_heading says where the phone points (degrees from " +
                     "magnetic north, true north when the position is known, the direction's name in Spanish, accuracy, calibrating); " +
                     "compass_location gives latitude and longitude (decimal and degrees-minutes-seconds). Everything is read-only. " +
-                    "Errors carry a code (structuredContent.error.code): NO_PERMISSION, NO_FIX, NO_SENSOR, NO_READING, BAD_ARGUMENT.")
+                    "The position leaves only after the person allows it inside Brújula (needs_confirmation); then ask again. " +
+                    "Errors carry a code (structuredContent.error.code): NO_PERMISSION, NO_FIX, TOO_MANY, NOTIFICATIONS_OFF, NO_SENSOR, NO_READING, BAD_ARGUMENT.")
                 .put("_meta", JSONObject().put(TOKEN_META, JSONObject().put("name", token.name).put("kind", "redirect").put("mode", token.access.key)))
             "ping" -> JSONObject()
             "tools/list" -> JSONObject().put("tools", JSONArray(CompassTools.tools.map {

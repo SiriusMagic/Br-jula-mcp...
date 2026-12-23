@@ -1,5 +1,13 @@
 package com.zirakusa.brujula
 
+import android.content.Intent
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.lifecycleScope
+import com.zirakusa.brujula.data.SharedValues
+import com.zirakusa.brujula.ui.AskEnd
+import com.zirakusa.familia.hub.HubAsk
+import com.zirakusa.familia.hub.HubIpc
+import kotlinx.coroutines.launch
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -50,6 +58,8 @@ class MainActivity : ComponentActivity() {
         location.restart()
     }
 
+    private val askAsks = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppIcon.load(this)
@@ -58,7 +68,7 @@ class MainActivity : ComponentActivity() {
             // Android's own World Magnetic Model: declination and expected field for this place, without internet.
             val g = android.hardware.GeomagneticField(fix.latitude.toFloat(), fix.longitude.toFloat(), (fix.altitude ?: 0.0).toFloat(), System.currentTimeMillis())
             com.zirakusa.brujula.ui.Magnetic(g.declination, g.fieldStrength / 1000f)
-        }, turns = BrujulaApplication.of(this).turns, tracker = BrujulaApplication.of(this).alignment)
+        }, turns = BrujulaApplication.of(this).turns, tracker = BrujulaApplication.of(this).alignment, kv = SharedValues(this))
         state.hasCompass = compass.available
         state.hasBarometer = barometer.available
         state.hasLevel = compass.hasAccelerometer
@@ -68,6 +78,11 @@ class MainActivity : ComponentActivity() {
         if (state.turn.phase != TurnPhase.IDLE) state.page = Page.TURN
         state.feedback = ::haptic
         McpMode.load(this)
+        HubIpc.load(this)
+        state.asks.onDecided = { AskNotes.cancel(this, it) }
+        state.asks.onEnd = { Toast.makeText(this, when (it) { AskEnd.DONE -> R.string.ask_place_done; AskEnd.CHANGED -> R.string.ask_changed; AskEnd.GONE -> R.string.ask_gone }, Toast.LENGTH_LONG).show() }
+        lifecycleScope.launch { snapshotFlow { HubIpc.enabled }.collect { if (it) askNotifications() } }
+        if (savedInstanceState == null) handle(intent)
         setContent {
             BrujulaTheme(state.themeMode, state.amoled, state.accent) {
                 // The turn's sensor is on only while a turn is being counted.
@@ -86,7 +101,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 BackHandler(state.page != Page.COMPASS) { state.back() }
-                BrujulaApp(state, AppActions(askLocation = ::askLocation, openArka = ::openArka, copyText = ::copyCoordinates,
+                BrujulaApp(state, AppActions(askLocation = ::askLocation, copyText = ::copyCoordinates,
                     retryLocation = { state.locationOff = !location.enabled(); location.restart() },
                     openLocationSettings = ::openLocationSettings))
             }
@@ -153,9 +168,33 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
     }
 
-    /** «Modo MCP» in Ajustes: it is turned on, allowed on the phone and given tokens in Arka, so this opens Arka. */
-    private fun openArka() {
-        val open = packageManager.getLaunchIntentForPackage("com.zirakusa.gatewayhub")
-        if (open != null) startActivity(open) else Toast.makeText(this, R.string.mcp_no_arka, Toast.LENGTH_LONG).show()
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
+
+    override fun onResume() { super.onResume(); HubIpc.refresh() }
+
+    /**
+     * Any app can open this screen with whatever it likes in its [intent]. Only two things are read, and both just show
+     * something: a request of Arka's by its number, and the page of the connection. Nothing here answers, turns the
+     * location on or stops a turn. An order opened again from the recent apps is an old one.
+     */
+    private fun handle(intent: Intent?) {
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.getStringExtra(ASK)?.let { intent.removeExtra(ASK); state.asks.review(it); return }
+        // Never away from a turn being counted.
+        if (HubAsk.opens(intent)) { intent.removeExtra(HubAsk.OPEN); if (state.turn.phase == TurnPhase.IDLE) { state.openHub = true; state.page = Page.SETTINGS } }
+    }
+
+    /** Arka's question needs notifications (Android 13+): asked once, when the person turns the connection on. */
+    private fun askNotifications() {
+        val values = SharedValues(this)
+        if (Build.VERSION.SDK_INT < 33 || AskNotes.allowed(this) || values.get(ASKED) != null) return
+        values.put(ASKED, "1")
+        askAsks.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    companion object {
+        /** The number of a request of Arka's, from its notification. */
+        const val ASK = "ask"
+        private const val ASKED = "asked_notifications"
     }
 }

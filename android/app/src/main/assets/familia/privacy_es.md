@@ -10,7 +10,7 @@
 - Ubicación (opcional): solo si tocas «Mostrar mi ubicación» y das el permiso. Se usa el GPS del propio Android, sin servicios de Google ni internet. Tus lugares guardados y el rumbo fijado se quedan en la app.
 
 ## Arka
-- Conexión IPC con Gateway Hub (apagada de fábrica): solo si la enciendes, Arka (firmada con la misma clave) puede leer dentro del teléfono el rumbo, el rumbo fijado y la desviación, la inclinación, el giro, la presión, la ubicación y tus lugares. Nunca puede cambiar nada. Sin puertos, sin relevo y sin internet.
+- Conexión IPC con Gateway Hub (apagada de fábrica): solo si la enciendes, Arka (firmada con la misma clave) puede leer dentro del teléfono el rumbo, el rumbo fijado y la desviación, la inclinación, el giro, la presión y los nombres de tus lugares. Dónde estás y las coordenadas de tus lugares solo salen si lo confirmas dentro de {app}, durante 10 minutos cada vez. Nunca puede cambiar nada. Sin puertos, sin relevo y sin internet.
 
 ## Opiniones y enlaces
 - Opiniones y sugerencias: {app} prepara el informe y tú eliges con qué aplicación enviarlo. Con «Agitar para reportar» se guarda una captura de la pantalla en la memoria temporal de la app; solo sale si tú la compartes.

@@ -56,7 +56,16 @@ class CompassState(
     private val turns: TurnCounter = TurnCounter(),
     /** «Alineación»; its side is shared with Arka's `compass_level`. */
     private val tracker: AlignmentTracker = AlignmentTracker(),
+    /** What Arka asks for and the person has not answered. */
+    kv: com.zirakusa.brujula.data.KeyValues = com.zirakusa.brujula.data.MapValues(),
 ) {
+    /** Arka's only request: to know where the phone is for a while. */
+    val asks = AskDesk(kv, clock, com.zirakusa.brujula.mcp.CompassTools::still)
+    private val pass = com.zirakusa.brujula.data.LocationPass(kv, clock)
+    fun answer(ask: com.zirakusa.brujula.data.Ask, yes: Boolean) = asks.decide(ask, yes) { pass.give(); true }
+    /** «Ajustes» opens on «Conexión IPC con Gateway Hub» (from its notification). */
+    var openHub by mutableStateOf(false)
+
     var heading by mutableFloatStateOf(0f); private set
     /** The heading as drawn on this frame ([frame]): it moves between readings. Read it only while drawing. */
     var drawnHeading by mutableFloatStateOf(0f); private set
