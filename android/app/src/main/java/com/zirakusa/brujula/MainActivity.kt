@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
+import com.zirakusa.brujula.data.BodyTurn
 import com.zirakusa.brujula.data.TurnPhase
 import com.zirakusa.brujula.data.TurnSource
 import com.zirakusa.brujula.mcp.McpMode
@@ -57,7 +58,7 @@ class MainActivity : ComponentActivity() {
             // Android's own World Magnetic Model: declination and expected field for this place, without internet.
             val g = android.hardware.GeomagneticField(fix.latitude.toFloat(), fix.longitude.toFloat(), (fix.altitude ?: 0.0).toFloat(), System.currentTimeMillis())
             com.zirakusa.brujula.ui.Magnetic(g.declination, g.fieldStrength / 1000f)
-        }, turns = BrujulaApplication.of(this).turns)
+        }, turns = BrujulaApplication.of(this).turns, tracker = BrujulaApplication.of(this).alignment)
         state.hasCompass = compass.available
         state.hasBarometer = barometer.available
         state.hasLevel = compass.hasAccelerometer
@@ -72,7 +73,9 @@ class MainActivity : ComponentActivity() {
                 // The turn's sensor is on only while a turn is being counted.
                 val counting = state.turnRunning
                 LaunchedEffect(counting) {
-                    if (counting && state.turn.source == TurnSource.GAME) turnSensor.start(state::onTurn) else turnSensor.stop()
+                    turnSensor.stop(); compass.onRotation = null
+                    if (counting && state.turn.source == TurnSource.GAME) turnSensor.start(state::onTurn)
+                    if (counting && state.turn.source == TurnSource.COMPASS) BodyTurn().let { body -> compass.onRotation = { m, nanos -> state.onTurn(body.update(m, nanos)) } }
                     // An arm in motion must not turn the screen: that would restart it and pause the count.
                     requestedOrientation = if (counting) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
@@ -95,7 +98,6 @@ class MainActivity : ComponentActivity() {
         // The screen stays on while the compass is in use, like the phone's own.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         compass.displayRotation = ::rotation
-        turnSensor.displayRotation = ::rotation
         compass.onHeading = state::onHeading
         compass.onAccuracy = { runOnUiThread { state.onAccuracy(it) } }
         compass.onField = state::onField
@@ -114,7 +116,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         // Out of sight nothing is measured: «Giro» waits in pause.
-        state.pauseTurn(); turnSensor.stop(); buzzer.release()
+        state.pauseTurn(); turnSensor.stop(); compass.onRotation = null; buzzer.release()
+        BrujulaApplication.of(this).alignment.forgetSide()
         compass.stop(this); location.stop(this); barometer.stop(this)
         compass.onHeading = {}; compass.onAccuracy = {}; compass.onField = { _, _, _ -> }; compass.onTilt = {}
         barometer.onPressure = {}; location.onFix = {}; location.onSatellites = { _, _ -> }
@@ -130,8 +133,8 @@ class MainActivity : ComponentActivity() {
         if (kind == Feedback.NEAR || kind == Feedback.REACHED) { buzzer.play(kind == Feedback.REACHED, state.turnSound); return }
         val constant = when (kind) {
             Feedback.TICK -> HapticFeedbackConstants.CLOCK_TICK
-            Feedback.LOCK, Feedback.NEAR, Feedback.REACHED -> HapticFeedbackConstants.VIRTUAL_KEY
             Feedback.CALIBRATED, Feedback.ALIGNED -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
+            else -> HapticFeedbackConstants.VIRTUAL_KEY
         }
         window.decorView.performHapticFeedback(constant)
     }

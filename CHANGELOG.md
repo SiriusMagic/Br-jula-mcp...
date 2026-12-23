@@ -3,9 +3,10 @@
 - **Alineación** sustituye al nivel de burbuja, en su página (tarjeta bajo la esfera o desliza a la izquierda) y en el
   centro de la esfera. Tu teléfono es un objeto blanco en 3D que se inclina con él, sobre la rosa de los vientos en
   perspectiva, que gira con el rumbo. Encaja cuando está plano (1,5° o menos) y, si fijaste un rumbo, a 2° o menos: el
-  contorno brilla, el punto se pone verde y el teléfono vibra una vez. Deja de encajar al pasar de 3° o de 4°, para que no
-  parpadee. Si falta algo, una flecha curva va por el lado más corto y se lee «Gira 23° a la derecha» y «Levanta el borde
-  izquierdo 4°». El cabeceo, el alabeo (o el borde, de pie) y el rumbo siguen a la vista.
+  contorno brilla, el punto se pone verde y el teléfono vibra una vez. Deja de encajar al pasar de 3° o de 4°, para que
+  no parpadee. Si falta algo, una flecha curva va por el lado más corto y se lee «Gira 23° a la derecha» y «Levanta el
+  borde izquierdo 4°»; a media vuelta mantiene el lado que ya dijo y nunca pasa de 180°. El cabeceo, el alabeo (o el
+  borde, de pie) y el rumbo siguen a la vista.
 - **Movimiento nuevo:** el sensor se lee unas 50 veces por segundo y el filtro va por tiempo y se adapta. Medido con señales
   simuladas, en lo que se dibuja en cada fotograma, con ruido de ±1° (1.0.0 recibía unas 15 lecturas por segundo):
 
@@ -17,20 +18,37 @@
 
   Para no ir por detrás, el dibujo se adelanta un poco entre lecturas: al frenar en seco puede pasarse un instante (hasta
   4,4° a 50 Hz y 8,3° a 15 Hz en esa misma prueba, sin ruido).
-- **Plano o de pie:** el rumbo pasa de la parte de arriba del teléfono a su espalda al levantarlo (por encima de 55°, y
-  vuelve por debajo de 40°) y la diferencia se funde, sin saltos.
+- **Plano o de pie:** el rumbo pasa de la parte de arriba del teléfono a su espalda al levantarlo, poco a poco entre 40° y
+  55° de inclinación. Va con la inclinación, no con un reloj: con el teléfono quieto, el rumbo queda quieto. Con el teléfono
+  derecho no cambia nada (0°); ladeado, las dos direcciones no coinciden y el rumbo se mueve mientras lo levantas. Medido
+  con señales simuladas, frente a fundir la diferencia por tiempo:
+
+  | Ladeado | Se mueve ya quieto a 56° | Recorrido al levantarlo a 85° y bajarlo | Mayor paso en 20 ms |
+  |---|---|---|---|
+  | ±20° | 22,4° → 0° | 58,9° → 55,1° | 1,64° → 1,67° |
+  | ±40° | 42,9° → 0° | 104,5° → 101,5° | 2,91° → 2,99° |
+
+  Mirándolo desde abajo (tumbado) a unos 47° las dos direcciones son casi opuestas: ahí un temblor de ±0,5° puede mover el
+  rumbo hasta 9,5° (0,1° ladeándolo hasta 40° en cualquier inclinación).
 - **Giro:** cuenta los grados desde «Empezar», a derecha o izquierda, y las vueltas, con el número tan grande como la
-  pantalla. Objetivo de 45, 90, 180, 360° o libre; vibra al acercarse y al llegar; sonido opcional (apagado). Con «Series»
-  lleva la cuenta: sigue girando igual o vuelve al inicio. Se mide sin magnetómetro, así el metal del gimnasio no lo mueve;
-  si el teléfono no tiene ese sensor, usa la brújula y lo dice. La pantalla no se apaga ni gira mientras cuenta; al salir
-  de la app o de la página, espera en pausa. Es una ayuda de orientación, no un instrumento médico ni deportivo certificado.
+  pantalla. Objetivo de 45, 90, 180, 360° o libre; vibra al acercarse y al llegar; sonido opcional (apagado). Con
+  «Series» lleva la cuenta: sigue girando igual o vuelve al inicio. Se mide sin magnetómetro, así el metal del gimnasio
+  no lo mueve; si el teléfono no tiene ese sensor, usa la brújula y lo dice. Solo cuenta lo que gira el cuerpo alrededor
+  de la vertical desde la postura en que empezaste o seguiste: levantar o bajar el teléfono no suma. Con señales
+  simuladas (empezando plano, de pie y ladeado ±30°): inclinar de 30° a 70° y volver, 0,0°; giros de 90 a 720° moviendo
+  el brazo ±40°, a menos de 2° (720° da 719,7°); 60 s de braceo a 2,5 Hz sin girar, menos de 0,6° de deriva. Volcado del
+  todo (a media vuelta de como empezó) no se puede saber y espera. La pantalla no se apaga ni gira mientras cuenta; al
+  salir de la app o de la página, espera en pausa. Es una ayuda de orientación, no un instrumento médico ni deportivo
+  certificado.
+- **Rumbo fijado:** la esfera dice ahora «Te pasaste 8° a la derecha», para no confundirlo con «Gira 8° a la derecha».
 - **Teléfonos pequeños:** la pantalla principal se desliza, así la esfera no se encoge.
 - **Permiso nuevo:** VIBRATE, solo para «Giro»; Android lo concede sin preguntar. Sigue sin permiso de internet.
 
 **Herramientas para Arka (solo lectura, con su prueba en `McpTest`):**
-- `compass_level`: los campos de antes y, además, `aligned`, `heading_locked`, `missing` (`turn`, `raise_edge`, `lay_flat`,
-  `heading_unavailable`), `turn_degrees`, `turn_side`, `raise_edge` y `raise_degrees`. Arka: «¿está alineado el
-  teléfono?», «¿qué me falta para alinearlo?», «¿cuánto tengo que girar para volver al rumbo?».
+- `compass_level`: los campos de antes y, además, `aligned`, `heading_locked`, `missing` (`turn`, `raise_edge`,
+  `lay_flat`, `heading_unavailable`), `turn_degrees`, `turn_side` (el mismo lado que dice la pantalla), `raise_edge` y
+  `raise_degrees`. Arka: «¿está alineado el teléfono?», «¿qué me falta para alinearlo?», «¿cuánto tengo que girar para
+  volver al rumbo?».
 - `compass_turn` (nueva, sin argumentos): fase, grados, lado, vueltas, objetivo, lo que falta, series y sensor. Empezar,
   pausar y terminar solo se hace en el teléfono. Arka: «¿cuánto he girado?», «¿cuántas vueltas llevo?», «¿cuántas series
   de giros hice?», «¿cuánto me falta para el objetivo?».

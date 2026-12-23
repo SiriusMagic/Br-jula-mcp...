@@ -35,6 +35,8 @@ class CompassSensor(context: Context) : SensorEventListener {
     var displayRotation: () -> Int = { Surface.ROTATION_0 }
     var onHeading: (Heading) -> Unit = {}
     var onAccuracy: (Accuracy) -> Unit = {}
+    /** The whole rotation (phone axes to east, north, up; by rows) and its time, for «Giro» on phones without its own sensor. */
+    var onRotation: ((FloatArray, Long) -> Unit)? = null
     /** The raw magnetic field (µT, phone axes), for «Calibrar». */
     var onField: (Float, Float, Float) -> Unit = { _, _, _ -> }
     /** Where «up» points in the screen's axes, for the level (the heading's fused reading, else the accelerometer alone). */
@@ -109,10 +111,11 @@ class CompassSensor(context: Context) : SensorEventListener {
 
     private fun publish(nanos: Long) {
         remap(matrix, remapped, displayRotation())
-        val degrees = filter.update(axis.update(remapped, nanos), nanos)
+        val degrees = filter.update(axis.update(remapped), nanos)
         val heading = Heading(degrees, accuracy, rate = filter.rate, nanos = System.nanoTime())
         latest = heading; latestAt = System.currentTimeMillis()
         onHeading(heading)
+        onRotation?.invoke(matrix, nanos)
     }
 
     private fun publishTilt(tilt: Tilt) { latestTilt = tilt; latestTiltAt = System.currentTimeMillis(); onTilt(tilt) }

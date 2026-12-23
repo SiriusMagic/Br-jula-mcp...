@@ -75,7 +75,7 @@ fun deviationColor(side: Deviation.Side): Color = if (side == Deviation.Side.ON_
     }
 }
 
-/** In the middle of the dial, the white object of «Alineación» leaning with the phone; its arrow is green when flat. */
+/** In the middle of the dial, the white object of «Alineación» leaning with the phone; green when flat. */
 @Composable private fun MiniSlab(state: CompassState, modifier: Modifier) {
     val eye = remember { Eye(elevation = 58.0, focus = Vec3(0.0, 0.0, 0.0)) }
     if (state.guidance == null) return

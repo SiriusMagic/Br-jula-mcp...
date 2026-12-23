@@ -56,8 +56,8 @@ private fun shown(t: TurnState) = Shown(t.degrees.roundToInt(), t.turns, t.sets,
 
 /** «90° a la derecha», for the card and for TalkBack. */
 @Composable fun turnedText(whole: Int): String = when {
-    whole > 0 -> stringResource(R.string.lock_right, whole)
-    whole < 0 -> stringResource(R.string.lock_left, -whole)
+    whole > 0 -> stringResource(R.string.turned_right, whole)
+    whole < 0 -> stringResource(R.string.turned_left, -whole)
     else -> "0°"
 }
 

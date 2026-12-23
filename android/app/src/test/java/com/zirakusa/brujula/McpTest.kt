@@ -31,6 +31,8 @@ class McpTest {
         override fun saved() = points
         var lock: Float? = 280f
         override fun locked() = lock
+        var said = 0
+        override fun saidSide() = said
         var level: com.zirakusa.brujula.data.Tilt? = com.zirakusa.brujula.data.Tilt(0f, 0f, 1f)
         override suspend fun tilt() = level
         override var hasBarometer = true
@@ -167,6 +169,11 @@ class McpTest {
         assertTrue(turn.getBoolean("level")); assertFalse(turn.getBoolean("aligned")); assertTrue(turn.getBoolean("heading_locked"))
         assertEquals(listOf("turn"), turn.missing()); assertEquals(-8.0, turn.getDouble("turn_degrees"), 0.05); assertEquals("left", turn.getString("turn_side"))
         assertTrue(turn.isNull("raise_edge"))
+        // Near half a turn, the side the screen is saying; closed, the shorter one.
+        data.reading = Heading(105f, Accuracy.HIGH)
+        ok("compass_level").let { assertEquals(175.0, it.getDouble("turn_degrees"), 0.05); assertEquals("right", it.getString("turn_side")) }
+        data.said = -1
+        ok("compass_level").let { assertEquals(-180.0, it.getDouble("turn_degrees"), 0.0); assertEquals("left", it.getString("turn_side")) }
         data.reading = Heading(279f, Accuracy.HIGH)
         val there = ok("compass_level")
         assertTrue(there.getBoolean("aligned")); assertTrue(there.missing().isEmpty()); assertEquals("on_course", there.getString("turn_side"))

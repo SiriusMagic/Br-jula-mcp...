@@ -10,7 +10,7 @@ por MCP, igual que Stone, Luma, Calculadora y Notas.
 
 - Lectura grande: grados, punto cardinal corto (N, NE, ONO…) y nombre completo (8 o 16 puntos).
 - Esfera dibujada a mano: marcas cada 2°, números cada 30°, N (con triángulo de color), E, S, O y la línea fija arriba.
-- **Toca la esfera para fijar el rumbo:** un arco de color y «15° a la derecha» muestran cuánto te desvías; otro toque lo suelta.
+- **Toca la esfera para fijar el rumbo:** un arco de color y «Te pasaste 15° a la derecha» muestran cuánto te desvías; otro toque lo suelta.
 - **Alineación** (tarjeta o desliza): tu teléfono como un objeto blanco en 3D sobre la rosa de los vientos; encájalo en el
   contorno, plano y en el rumbo fijado. Dice cuánto girar, hacia dónde y qué borde levantar. También se ve en la esfera.
 - **Giro**, para deporte: número enorme con los grados girados, vueltas, objetivo (45/90/180/360/libre), series, vibración y

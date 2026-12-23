@@ -62,7 +62,8 @@ import kotlin.math.abs
         val pose = Pose.of(tilt)
         val turn = goal?.let { Alignment.turn(heading, it) }
         ring(stage, layouts, heading, goal, status)
-        if (turn != null && state.guidance?.needsTurn == true) turnArrow(stage, turn, c.Pending)
+        // The very number of the words, so both always say the same side.
+        state.guidance?.takeIf { it.needsTurn }?.turn?.let { turnArrow(stage, it.toFloat(), c.Pending) }
         slabShadow(stage, pose, Scene.HEIGHT, Color.Black.copy(alpha = if (c.isLight) 0.26f else 0.62f))
         val frame = Scene.outline(OUTLINE).map { it.turned((turn ?: 0f).toDouble()) + Vec3(0.0, 0.0, Scene.HEIGHT) }
         // It shines when it fits: wide faint strokes under the line.

@@ -125,8 +125,12 @@ class AlignmentTest {
     @Test fun doesNotChangeItsMindAtTheLimits() {
         val a = AlignmentTracker()
         assertEquals(178, a.update(held(), 178f).turn)
-        assertEquals(181, a.update(held(), -179f).turn)                                          // past half a turn: still to the right
-        assertEquals(-160, a.update(held(), -160f).turn)
+        for (past in listOf(-179f, -171f)) assertEquals(180, a.update(held(), past).turn)         // past half a turn: still to the right, never more
+        assertEquals(1, a.side)
+        assertEquals(-160, a.update(held(), -160f).turn); assertEquals(-1, a.side)
+        assertEquals(-180, a.update(held(), 175f).turn)                                          // the same the other way
+        a.forgetSide(); assertEquals(175, a.update(held(), 175f).turn)
+        for (d in -180..180) for (side in -1..1) assertTrue(kotlin.math.abs(Alignment.sided(d.toFloat(), side)) <= 180f)
         val b = AlignmentTracker()
         assertEquals(Edge.LEFT, b.update(held(roll = 10.0, pitch = 9.8), null).edge)
         assertEquals(Edge.LEFT, b.update(held(roll = 9.8, pitch = 10.2), null).edge)

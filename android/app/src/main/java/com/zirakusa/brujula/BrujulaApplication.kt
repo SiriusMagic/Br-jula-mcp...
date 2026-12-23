@@ -2,6 +2,7 @@ package com.zirakusa.brujula
 
 import android.app.Application
 import android.content.Context
+import com.zirakusa.brujula.data.AlignmentTracker
 import com.zirakusa.brujula.data.TurnCounter
 import com.zirakusa.brujula.sensors.BarometerSensor
 import com.zirakusa.brujula.sensors.CompassSensor
@@ -15,6 +16,8 @@ class BrujulaApplication : Application() {
     val turnSensor by lazy { TurnSensor(this) }
     /** The count of «Giro»: the screen moves it, Arka only reads it. */
     val turns = TurnCounter()
+    /** «Alineación»: the side the screen says, so Arka says the same one. */
+    val alignment = AlignmentTracker()
     val location by lazy { LocationWatcher(this) }
 
     companion object {

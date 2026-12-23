@@ -152,8 +152,8 @@
     <string name="lock_hint">Tap the dial to lock the heading</string>
     <string name="lock_line">Locked at %1$d° · tap the dial to release</string>
     <string name="lock_on_course">On the locked heading</string>
-    <string name="lock_right">%1$d° to the right</string>
-    <string name="lock_left">%1$d° to the left</string>
+    <string name="lock_right">You are %1$d° too far right</string>
+    <string name="lock_left">You are %1$d° too far left</string>
     <string name="level_waiting">Waiting for the sensor…</string>
     <string name="level_edge">Edge</string>
     <string name="pressure_label">AIR PRESSURE</string>
@@ -211,6 +211,8 @@
     <string name="turn_arrived">You are there!</string>
     <string name="turn_paused">Paused: turning now does not count</string>
     <string name="turn_free_running">Free turn</string>
+    <string name="turned_right">%1$d° to the right</string>
+    <string name="turned_left">%1$d° to the left</string>
     <string name="turn_goal_left">Goal: %1$d° to the left</string>
     <string name="turn_goal_right">Goal: %1$d° to the right</string>
     <string name="turn_left_to_go">to go</string>

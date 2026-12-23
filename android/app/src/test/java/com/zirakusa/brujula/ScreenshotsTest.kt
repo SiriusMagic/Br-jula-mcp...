@@ -189,7 +189,7 @@ class ScreenshotsTest {
         compose.onNode(hasClickLabel("Fijar el rumbo")).performClick()
         assertEquals(100f, state.locked!!, 0f)
         state.onHeading(Heading(140f, Accuracy.HIGH)); state.onTilt(com.zirakusa.brujula.data.Tilt(0f, 0f, 1f))
-        compose.onNodeWithText("40° a la derecha").assertExists()
+        compose.onNodeWithText("Te pasaste 40° a la derecha").assertExists()
         compose.onNodeWithText("Gira 40° a la izquierda").assertExists()
         compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-locked.png")
         compose.onNodeWithText("140°").performTouchInput { swipeLeft() }
@@ -226,6 +226,11 @@ class ScreenshotsTest {
         state.onHeading(Heading(64f, Accuracy.HIGH)); state.onHeading(Heading(65f, Accuracy.HIGH))
         assertEquals(listOf(com.zirakusa.brujula.ui.Feedback.ALIGNED), felt)                // once, not at every reading
         shot("ok")
+        // Half a turn away the words, the arrow and Arka keep one side, and never say more than 180°.
+        state.onHeading(Heading(247f, Accuracy.HIGH)); compose.onNodeWithText("Gira 178° a la derecha").assertIsDisplayed()
+        state.onHeading(Heading(242f, Accuracy.HIGH)); compose.onNodeWithText("Gira 177° a la izquierda").assertDoesNotExist()
+        compose.onNodeWithText("Gira 180° a la derecha").assertIsDisplayed(); assertEquals(180, state.guidance!!.turn); shot("half")
+        state.onHeading(Heading(65f, Accuracy.HIGH))
         compose.onNodeWithText("Soltar el rumbo 65°").performClick()
         compose.onNodeWithText("El teléfono está plano").assertIsDisplayed()
         shot("free")
@@ -275,7 +280,8 @@ class ScreenshotsTest {
         state.changeTurn(goal = 90, side = -1, repeat = false); state.turnSource = com.zirakusa.brujula.data.TurnSource.COMPASS
         compose.onNodeWithText("se mide con la brújula", substring = true).performScrollTo().assertExists()
         compose.onNodeWithText("Empezar").performClick()
-        state.onHeading(Heading(30f, Accuracy.HIGH)); state.onHeading(Heading(330f, Accuracy.HIGH)); state.onHeading(Heading(299f, Accuracy.HIGH))
+        state.onHeading(Heading(30f, Accuracy.HIGH)); state.onHeading(Heading(200f, Accuracy.HIGH)); assertEquals(0.0, state.turn.degrees, 0.0)  // the heading itself is not counted
+        for (d in listOf(30f, 330f, 299f)) state.onTurn(d)
         compose.onNodeWithText("¡Objetivo cumplido!").assertIsDisplayed(); compose.onNodeWithContentDescription("91° a la izquierda").assertIsDisplayed()
         compose.onNodeWithText("Otra vez").assertIsDisplayed(); shot("done")
     }

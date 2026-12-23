@@ -35,7 +35,7 @@ object McpMode {
         p.edit { listOf("arka", "relay", "device", "redirect", "tokens", "enabled").forEach(::remove) }
         val ajustes = app.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
         data = BrujulaApplication.of(app).let { LiveCompass(it.compass, it.location, places = { Places.read(ajustes.getString("places", null)) },
-            lockedHeading = { ajustes.getFloat(CompassState.LOCKED, -1f).takeIf { v -> v >= 0f } }, barometer = it.barometer,
+            lockedHeading = { ajustes.getFloat(CompassState.LOCKED, -1f).takeIf { v -> v >= 0f } }, barometer = it.barometer, saidSide = { it.alignment.side },
             turns = { it.turns.state }, turnSource = { if (it.turnSensor.available) TurnSource.GAME else if (it.compass.available) TurnSource.COMPASS else TurnSource.NONE }) }
     }
 
@@ -58,11 +58,13 @@ object McpMode {
 class LiveCompass(private val compass: CompassSensor, private val location: LocationWatcher,
     private val places: () -> List<com.zirakusa.brujula.data.Place> = { emptyList() },
     private val lockedHeading: () -> Float? = { null }, private val barometer: BarometerSensor? = null,
-    private val turns: () -> TurnState = { TurnState() }, private val turnSource: () -> TurnSource = { TurnSource.NONE }) : CompassData {
+    private val turns: () -> TurnState = { TurnState() }, private val turnSource: () -> TurnSource = { TurnSource.NONE },
+    private val saidSide: () -> Int = { 0 }) : CompassData {
     override fun turn() = turns()
     override val turnBy get() = turnSource()
     override fun saved() = places()
     override fun locked() = lockedHeading()
+    override fun saidSide() = saidSide.invoke()
     override val hasBarometer get() = barometer?.available == true
     override val hasLevel get() = compass.hasAccelerometer
 

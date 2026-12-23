@@ -1,8 +1,10 @@
 package com.zirakusa.brujula.data
 
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sign
 
@@ -128,40 +130,63 @@ class TiltGlide {
 
 /**
  * Which way the phone points, flat or upright. Flat it is where the top of the screen points; upright (in front of the
- * eyes) that points at the sky, so it is where the back of the phone looks. It changes from one to the other with room in
- * between (upright above 55°, flat below 40°), and any difference at the change melts away in [MELT] seconds: no jump.
+ * eyes) that points at the sky, so it is where the back of the phone looks. Between [FLAT] and [UPRIGHT] degrees of tilt it
+ * goes from one to the other with the tilt itself, so a still phone always gives a still heading.
  */
 class HeadingAxis {
-    var upright = false; private set
-    private var bias = 0.0
-    private var last = 0L
+    /** What the change adds to where the top of the screen points. */
+    private var apart = 0.0
 
     /** From a 3×3 rotation matrix by rows (screen axes to east, north, up) to degrees clockwise from north. */
-    fun update(m: FloatArray, nanos: Long): Float {
+    fun update(m: FloatArray): Float {
         // How far the top of the screen points up (1) or down (-1).
         val top = m[7].toDouble()
-        val next = if (upright) abs(top) > FLAT_BELOW else abs(top) > UPRIGHT_ABOVE
-        val dt = ((nanos - last) / 1e9).coerceIn(0.0, 10.0); last = nanos
-        bias *= exp(-dt / MELT)
-        if (next != upright) { bias = turn(azimuth(m, next, top), azimuth(m, upright, top) + bias); upright = next }
-        return Angles.wrap((azimuth(m, upright, top) + bias).toFloat())
-    }
-
-    fun reset() { upright = false; bias = 0.0; last = 0L }
-
-    /** Upright, the back of the phone looks ahead; hanging upside down (an arm by the side), it is the screen that does. */
-    private fun azimuth(m: FloatArray, upright: Boolean, top: Double): Double {
+        val share = ((Math.toDegrees(asin(abs(top).coerceAtMost(1.0))) - FLAT) / (UPRIGHT - FLAT)).coerceIn(0.0, 1.0)
+        // Upright, the back of the phone looks ahead; hanging upside down (an arm by the side), it is the screen that does.
         val side = if (top >= 0) -1.0 else 1.0
-        val east = if (upright) side * m[2] else m[1].toDouble()
-        val north = if (upright) side * m[5] else m[4].toDouble()
-        return Math.toDegrees(atan2(east, north))
+        val flat = hypot(m[1], m[4]).coerceAtLeast(1e-6f); val upright = hypot(m[2], m[5]).coerceAtLeast(1e-6f)
+        val east = (1 - share) * m[1] / flat + share * side * m[2] / upright
+        val north = (1 - share) * m[4] / flat + share * side * m[5] / upright
+        val ahead = Math.toDegrees(atan2(m[1], m[4]).toDouble())
+        // Seen from below the two are nearly opposite and halfway they cancel out: there the difference stays as it was.
+        if (hypot(east, north) > UNCLEAR) apart = turn(ahead, Math.toDegrees(atan2(east, north)))
+        return Angles.wrap((ahead + apart).toFloat())
     }
+
+    fun reset() { apart = 0.0 }
 
     private companion object {
-        const val UPRIGHT_ABOVE = 0.819   // sin 55°
-        const val FLAT_BELOW = 0.643      // sin 40°
-        const val MELT = 0.35
+        const val FLAT = 40.0
+        const val UPRIGHT = 55.0
+        const val UNCLEAR = 0.5
     }
+}
+
+/**
+ * How far the body has turned about the vertical since the first reading, for «Giro»: of the whole rotation from that first
+ * pose, only its part around «up». Raising, lowering or leaning the phone adds nothing, whatever the pose it began in.
+ */
+class BodyTurn {
+    private var start: FloatArray? = null
+    private var held = 0f
+    private val filter = HeadingFilter()
+
+    /** [m] is a 3×3 rotation matrix by rows (phone axes to world, up last). Degrees 0–360, clockwise from the start. */
+    fun update(m: FloatArray, nanos: Long): Float {
+        val s = start ?: m.copyOf(9).also { start = it }
+        // Four entries of m·sᵀ, the rotation since the start in the world's axes.
+        fun entry(row: Int, column: Int) = (0..2).sumOf { m[row * 3 + it].toDouble() * s[column * 3 + it] }
+        val sine = entry(0, 1) - entry(1, 0); val cosine = entry(0, 0) + entry(1, 1)
+        // Turned over (half a turn of tilt from the start) there is no way to tell: near it, the last value stays.
+        if (hypot(sine, cosine) > UNCLEAR) held = Angles.wrap(Math.toDegrees(atan2(sine, cosine)).toFloat())
+        return filter.update(held, nanos)
+    }
+
+    /** The next reading is the new start. */
+    fun reset() { start = null; held = 0f; filter.reset() }
+
+    /** 1 + cos(tilt from the start): below this it is more than about 160° away. */
+    private companion object { const val UNCLEAR = 0.06 }
 }
 
 /** Smooths a raw three-axis reading by time ([tau] seconds), whatever the sensor's pace. */

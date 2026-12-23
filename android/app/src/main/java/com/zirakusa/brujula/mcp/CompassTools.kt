@@ -41,6 +41,8 @@ interface CompassData {
     fun saved(): List<Saved> = emptyList()
     /** The heading locked with a touch on the dial (magnetic degrees), or null when it is free. */
     fun locked(): Float? = null
+    /** The side «Alineación» is saying on the screen: 1 right, -1 left, 0 none (closed). */
+    fun saidSide(): Int = 0
     /** Where «up» points in the screen's axes, waiting a moment for the sensor if the screen is closed. */
     suspend fun tilt(): Tilt? = null
     val hasBarometer: Boolean get() = false
@@ -92,7 +94,7 @@ object CompassTools {
         Tool("compass_level", "The phone's tilt from its sensors: pitch and roll in degrees, degrees from lying flat, whether it " +
             "is held upright and, if so, how far its edge is from horizontal, and whether it is level (within 1.5°). Also " +
             "«Alineación»: whether the phone is lying flat and, if a heading is locked, pointing at it (within 2°), and what is " +
-            "missing: how far to turn and which way (the shorter one) and which edge to raise and how much. The compass reads " +
+            "missing: how far to turn and which way (the shorter one; near half a turn, the side the screen is saying) and which edge to raise and how much. The compass reads " +
             "best lying level.", schema()),
         Tool("compass_pressure", "Air pressure from the phone's barometer in hPa and the altitude estimated from it with the " +
             "standard barometric formula (sea level 1013.25 hPa; the weather can shift it by tens of metres). NO_SENSOR when " +
@@ -156,7 +158,7 @@ object CompassTools {
         val t = data.tilt() ?: throw ToolFailure("NO_READING", "The sensors gave no reading. Try again in a moment.")
         val lock = data.locked()
         // Without a heading it still says the level; being on the locked heading is then unknown, so not aligned.
-        val turn = lock?.let { l -> if (data.hasCompass) data.heading()?.let { Alignment.turn(it.degrees, l) } else null }
+        val turn = lock?.let { l -> if (data.hasCompass) data.heading()?.let { Alignment.sided(Alignment.turn(it.degrees, l), data.saidSide()) } else null }
         val flat = t.fromFlat <= Alignment.FLAT
         val turned = lock == null || turn != null && kotlin.math.abs(turn) <= Alignment.TURN
         val (edge, by) = Alignment.lowEdge(t)

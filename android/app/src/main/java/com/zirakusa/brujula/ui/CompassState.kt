@@ -54,6 +54,8 @@ class CompassState(
     private val clock: () -> Long = System::currentTimeMillis,
     /** The count of «Giro», shared with Arka's `compass_turn`. */
     private val turns: TurnCounter = TurnCounter(),
+    /** «Alineación»; its side is shared with Arka's `compass_level`. */
+    private val tracker: AlignmentTracker = AlignmentTracker(),
 ) {
     var heading by mutableFloatStateOf(0f); private set
     /** The heading as drawn on this frame ([frame]): it moves between readings. Read it only while drawing. */
@@ -92,7 +94,6 @@ class CompassState(
     private val tiltGlide = TiltGlide()
     /** «Alineación»: what is missing to be flat and on the locked heading, in whole degrees; null until the sensor answers. */
     var guidance by mutableStateOf<Guidance?>(null); private set
-    private val tracker = AlignmentTracker()
     /** The page «Alineación» is in front: only there does fitting vibrate. */
     var aligning = false
     /** The phone has a barometer; the activity sets it. */
@@ -134,7 +135,7 @@ class CompassState(
     fun pauseTurn() { turns.pause(); turn = turns.state }
     fun resumeTurn() { turns.resume(); turn = turns.state }
     fun stopTurn() { turns.stop(); turn = turns.state }
-    /** A direction from the turn's sensor, or from the compass on phones without it. */
+    /** A direction from the turn's sensor, or from the compass's whole rotation on phones without it. */
     fun onTurn(direction: Float) {
         if (turn.phase != TurnPhase.RUNNING) return
         val event = turns.reading(direction); turn = turns.state
@@ -161,11 +162,10 @@ class CompassState(
         if (heading != h.degrees || h.rate != 0f) readings++
         heading = h.degrees; hasReading = true
         guide()
-        if (turn.source == TurnSource.COMPASS) onTurn(h.degrees)
         if (ticks && page == Page.COMPASS && tick.update(shownHeading)) feedback(Feedback.TICK)
     }
     /** One frame of the drawing; false when nothing is left to move. */
-    fun frame(nanos: Long): Boolean { 
+    fun frame(nanos: Long): Boolean {
         drawnHeading = glide.frame(nanos); drawnTilt = tiltGlide.frame(nanos)
         return !glide.settled || !tiltGlide.settled
     }

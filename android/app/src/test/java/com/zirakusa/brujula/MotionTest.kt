@@ -160,41 +160,77 @@ class MotionTest {
     @Test fun headingHoldsFromFlatToUprightAndBack() {
         for (heading in listOf(0.0, 90.0, 359.0, 200.0)) {
             val axis = HeadingAxis()
-            var t = 0L
-            for (pitch in (0..110) + (110 downTo -110) + (-110..0)) {
-                t += 20_000_000
-                val got = axis.update(phone(heading, pitch.toDouble()), t)
-                assertEquals("$heading at $pitch", 0f, Angles.diff(heading.toFloat(), got), 0.1f)
-            }
+            for (pitch in (0..110) + (110 downTo -110) + (-110..0))
+                assertEquals("$heading at $pitch", 0f, Angles.diff(heading.toFloat(), axis.update(phone(heading, pitch.toDouble()))), 0.1f)
         }
     }
 
-    /** Leaning sideways the two axes do not agree: the change melts in instead of jumping, and it does not flap at the edge. */
-    @Test fun changingAxisNeverJumps() {
-        val axis = HeadingAxis()
-        var t = 0L; var last: Float? = null; var worst = 0f; var changes = 0; var was = false
-        for (i in 0..600) {                                                                // flat, upright, flat, upright; 20° to the side, trembling
-            t += 20_000_000
-            val pitch = 45 - 45 * cos(i / 60.0) + 3 * sin(i * 1.7)
-            val got = axis.update(phone(80.0, pitch, 20.0), t)
-            last?.let { worst = max(worst, abs(Angles.diff(it, got))) }
-            last = got
-            if (axis.upright != was) { changes++; was = axis.upright }
+    /** What this replaced: it changed axis at 55°/40° and melted the difference by time. Kept here only to compare. */
+    private class TimedAxis {
+        private var upright = false; private var bias = 0f; private var last = 0L
+        fun update(m: FloatArray, nanos: Long): Float {
+            val next = if (upright) abs(m[7]) > 0.643f else abs(m[7]) > 0.819f
+            bias *= kotlin.math.exp(-(nanos - last) / 1e9 / 0.35).toFloat(); last = nanos
+            if (next != upright) { bias = Angles.diff(of(m, next), Angles.wrap(of(m, upright) + bias)); upright = next }
+            return Angles.wrap(of(m, upright) + bias)
         }
-        println("MOTION axis change worst step: %.1f° in 20 ms, $changes changes".format(worst))
-        assertTrue("$worst", worst < 3f)
-        assertEquals(3, changes)                                                           // one per raise or lowering, none extra
-        val edge = HeadingAxis(); var flips = 0; var on = false
-        for (i in 0..200) { edge.update(phone(10.0, 50.0 + 4.9 * min(1.0, max(-1.0, 2 * sin(i.toDouble())))), i * 20_000_000L); if (edge.upright != on) { on = edge.upright; flips++ } }
-        assertTrue("$flips", flips <= 1)
+        private fun of(m: FloatArray, upright: Boolean): Float {
+            val side = if (m[7] >= 0) -1 else 1
+            return Math.toDegrees(if (upright) atan2(side * m[2], side * m[5]).toDouble() else atan2(m[1], m[4]).toDouble()).toFloat()
+        }
+    }
+
+    private fun path(d: List<Float>) = d.zipWithNext { a, b -> abs(Angles.diff(a, b)) }.sum()
+
+    /** Leaning sideways the two axes do not agree: the heading changes with the tilt, and stops when the phone does. */
+    @Test fun changingAxisFollowsTheTilt() {
+        for (roll in listOf(0.0, 20.0, -20.0, 40.0, -40.0)) {
+            val raise = List(200) { min(56.0, it * 0.9) }                                  // 45°/s up to 56°, then nearly 3 s still
+            val swing = (0..94).map { it * 0.9 } + (94 downTo 0).map { it * 0.9 } + List(50) { 0.0 }  // up to 85°, back, and still
+            fun run(pitches: List<Double>, old: Boolean): List<Float> {
+                val axis = HeadingAxis(); val timed = TimedAxis()
+                return pitches.mapIndexed { i, p -> phone(80.0, p, roll).let { if (old) timed.update(it, (i + 1) * 20_000_000L) else axis.update(it) } }
+            }
+            val after = listOf(true, false).map { path(run(raise, it).drop(63)) }
+            val whole = listOf(true, false).map { path(run(swing, it)) }
+            val step = listOf(true, false).map { run(swing, it).zipWithNext { a, b -> abs(Angles.diff(a, b)) }.max() }
+            println("MOTION axis roll %.0f°: once still old %.1f° new %.1f°; up and down old %.1f° new %.1f°; largest step in 20 ms old %.2f° new %.2f°"
+                .format(roll, after[0], after[1], whole[0], whole[1], step[0], step[1]))
+            assertEquals(0f, after[1], 0.01f)
+            assertTrue("${whole[1]}", whole[1] <= whole[0] + 0.1f)
+            assertTrue("${step[1]}", step[1] < 3.1f)
+            if (roll == 0.0) assertEquals(0f, whole[1], 0.1f)
+        }
+    }
+
+    /** How much the heading moves in 3 s (after 1 s) at a fixed pose with [tremble] degrees either way on pitch and roll. */
+    private fun wander(pitch: Double, roll: Double, tremble: Double, random: Random): Float {
+        val axis = HeadingAxis(); val filter = HeadingFilter()
+        fun shake() = (random.nextDouble() * 2 - 1) * tremble
+        val seen = (1..200).map { filter.update(axis.update(phone(80.0, pitch + shake(), roll + shake())), it * 20_000_000L) }.drop(50)
+        return seen.maxOf { Angles.diff(seen[0], it) } - seen.minOf { Angles.diff(seen[0], it) }
+    }
+
+    /** At any fixed pose, even from below (where both axes are opposite), a still phone gives a still heading. */
+    @Test fun aStillPhoneGivesAStillHeading() {
+        val random = Random(3)
+        val pitches = (-85..85 step 5).flatMap { listOf(it.toDouble(), it + 2.5) }
+        for (roll in -180..180 step 10) for (pitch in pitches) assertEquals("$pitch/$roll", 0f, wander(pitch, roll.toDouble(), 0.0, random), 0.01f)
+        // Trembling: normal ways of holding it (leaning up to 40°), on its side, and seen from below.
+        val by = listOf(0..40, 50..90, 100..180).map { rolls -> rolls.step(10).flatMap { listOf(it, -it) }.maxOf { roll -> pitches.maxOf { wander(it, roll.toDouble(), 0.5, random) } } }
+        println("MOTION fixed pose trembling ±0.5°: at most %.1f° leaning up to 40°, %.1f° up to 90°, %.1f° from below".format(by[0], by[1], by[2]))
+        assertTrue("$by", by[0] < 2f)
+        // Where the two are opposite, the body turning is still followed.
+        val below = HeadingAxis(); val first = below.update(phone(80.0, 47.5, 179.0))
+        assertEquals(30f, Angles.diff(first, below.update(phone(110.0, 47.5, 179.0))), 0.5f)
     }
 
     /** Upright and turning on the spot, right is still right. */
     @Test fun uprightTurnsTheSameWay() {
         val axis = HeadingAxis()
-        axis.update(phone(10.0, 85.0), 20_000_000); assertTrue(axis.upright)
-        assertEquals(100f, axis.update(phone(100.0, 85.0), 5_000_000_000), 0.1f)
-        axis.reset(); assertFalse(axis.upright)
-        assertEquals(30f, axis.update(phone(30.0, 0.0, 15.0), 20_000_000), 2f)
+        assertEquals(10f, axis.update(phone(10.0, 85.0)), 0.1f)
+        assertEquals(100f, axis.update(phone(100.0, 85.0)), 0.1f)
+        axis.reset()
+        assertEquals(30f, axis.update(phone(30.0, 0.0, 15.0)), 2f)
     }
 }

@@ -156,8 +156,8 @@
     <string name="lock_hint">Toca la esfera para fijar el rumbo</string>
     <string name="lock_line">Rumbo fijado %1$d° · toca la esfera para soltarlo</string>
     <string name="lock_on_course">En el rumbo fijado</string>
-    <string name="lock_right">%1$d° a la derecha</string>
-    <string name="lock_left">%1$d° a la izquierda</string>
+    <string name="lock_right">Te pasaste %1$d° a la derecha</string>
+    <string name="lock_left">Te pasaste %1$d° a la izquierda</string>
     <string name="level_waiting">Esperando al sensor…</string>
     <string name="level_edge">Borde</string>
     <string name="pressure_label">PRESIÓN ATMOSFÉRICA</string>
@@ -215,6 +215,8 @@
     <string name="turn_arrived">¡Llegaste!</string>
     <string name="turn_paused">En pausa: lo que gires ahora no cuenta</string>
     <string name="turn_free_running">Giro libre</string>
+    <string name="turned_right">%1$d° a la derecha</string>
+    <string name="turned_left">%1$d° a la izquierda</string>
     <string name="turn_goal_left">Objetivo: %1$d° a la izquierda</string>
     <string name="turn_goal_right">Objetivo: %1$d° a la derecha</string>
     <string name="turn_left_to_go">por girar</string>

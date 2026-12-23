@@ -99,7 +99,7 @@ import kotlin.math.roundToInt
 
 /** What to do, most important first: turn, then raise an edge; or that it fits. */
 @Composable fun guidanceSteps(g: Guidance): List<String> {
-    val turn = g.turn?.takeIf { g.needsTurn }?.let { stringResource(if (it > 0) R.string.align_turn_right else R.string.align_turn_left, abs(it).coerceAtMost(180)) }
+    val turn = g.turn?.takeIf { g.needsTurn }?.let { stringResource(if (it > 0) R.string.align_turn_right else R.string.align_turn_left, abs(it)) }
     val tilt = if (!g.needsTilt) null else if (g.layFlat) stringResource(R.string.align_lay_flat) else stringResource(when (g.edge!!) {
         Edge.LEFT -> R.string.align_raise_left; Edge.RIGHT -> R.string.align_raise_right
         Edge.TOP -> R.string.align_raise_top; Edge.BOTTOM -> R.string.align_raise_bottom
