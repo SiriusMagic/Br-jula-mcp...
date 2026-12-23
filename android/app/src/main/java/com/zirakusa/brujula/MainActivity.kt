@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
+import com.zirakusa.brujula.data.TurnPhase
 import com.zirakusa.brujula.data.TurnSource
 import com.zirakusa.brujula.mcp.McpMode
 import com.zirakusa.brujula.sensors.Buzzer
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
         state.turnSource = when { turnSensor.available -> TurnSource.GAME; compass.available -> TurnSource.COMPASS; else -> TurnSource.NONE }
         // After a restart of the screen nothing was counted meanwhile: say so with a pause.
         state.pauseTurn()
+        if (state.turn.phase != TurnPhase.IDLE) state.page = Page.TURN
         state.feedback = ::haptic
         McpMode.load(this)
         setContent {

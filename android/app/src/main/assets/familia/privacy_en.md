@@ -5,12 +5,12 @@
 - We do not sell or share personal information.
 
 ## Sensors and location
-- Compass and level: the magnetometer and motion sensors are read only while you look at the app (or for a moment when Arka asks) and are not stored.
+- Compass, "Alignment" and "Turn": the magnetometer and motion sensors are read only while you look at the app (or for a moment when Arka asks) and are not stored.
 - Barometer: if the phone has a pressure sensor, {app} shows the air pressure and an estimated altitude. It needs no permission and the pressure is neither stored nor sent anywhere. If there is no barometer, the app says so.
 - Location (optional): only if you tap "Show my location" and grant the permission. Android's own GPS is used, without Google services or internet. Your saved places and the locked heading stay in the app.
 
 ## Arka
-- IPC connection with Gateway Hub (off by default): only if you turn it on can Arka (signed with the same key) read, inside the phone, the heading, the locked heading and the deviation, the level, the pressure, the location and your places. It can never change anything. No ports, no relay and no internet.
+- IPC connection with Gateway Hub (off by default): only if you turn it on can Arka (signed with the same key) read, inside the phone, the heading, the locked heading and the deviation, the tilt, the turn, the pressure, the location and your places. It can never change anything. No ports, no relay and no internet.
 
 ## Feedback and links
 - Feedback and suggestions: {app} prepares the report and you choose which app sends it. With "Shake to report" a screenshot is kept in the app's temporary storage; it only leaves the phone if you share it.

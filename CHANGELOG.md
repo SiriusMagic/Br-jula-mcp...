@@ -1,3 +1,48 @@
+# Brújula 1.1.0: Alineación en 3D, Giro para deporte y rumbo sin retraso
+
+- **Alineación** sustituye al nivel de burbuja, en su página (tarjeta bajo la esfera o desliza a la izquierda) y en el
+  centro de la esfera. Tu teléfono es un objeto blanco en 3D que se inclina con él, sobre la rosa de los vientos en
+  perspectiva, que gira con el rumbo. Encaja cuando está plano (1,5° o menos) y, si fijaste un rumbo, a 2° o menos: el
+  contorno brilla, el punto se pone verde y el teléfono vibra una vez. Deja de encajar al pasar de 3° o de 4°, para que no
+  parpadee. Si falta algo, una flecha curva va por el lado más corto y se lee «Gira 23° a la derecha» y «Levanta el borde
+  izquierdo 4°». El cabeceo, el alabeo (o el borde, de pie) y el rumbo siguen a la vista.
+- **Movimiento nuevo:** el sensor se lee unas 50 veces por segundo y el filtro va por tiempo y se adapta. Medido con señales
+  simuladas, en lo que se dibuja en cada fotograma, con ruido de ±1° (1.0.0 recibía unas 15 lecturas por segundo):
+
+  | | 1.0.0 a 15 Hz | 1.0.0 a 50 Hz | 1.1.0 a 15 Hz | 1.1.0 a 50 Hz | Meta |
+  |---|---|---|---|---|---|
+  | Atraso girando a 180°/s | 80,3° | 24,4° | 4,6° | 4,2° | < 8° |
+  | A menos de 2° tras un giro de 90° en 0,25 s | 1483 ms | 383 ms | 133 ms | 33 ms | ≤ 250 ms |
+  | Temblor en reposo (de máximo a mínimo) | 0,98° | 1,05° | 0,43° | 0,19° | < 0,5° |
+
+  Para no ir por detrás, el dibujo se adelanta un poco entre lecturas: al frenar en seco puede pasarse un instante (hasta
+  4,4° a 50 Hz y 8,3° a 15 Hz en esa misma prueba, sin ruido).
+- **Plano o de pie:** el rumbo pasa de la parte de arriba del teléfono a su espalda al levantarlo (por encima de 55°, y
+  vuelve por debajo de 40°) y la diferencia se funde, sin saltos.
+- **Giro:** cuenta los grados desde «Empezar», a derecha o izquierda, y las vueltas, con el número tan grande como la
+  pantalla. Objetivo de 45, 90, 180, 360° o libre; vibra al acercarse y al llegar; sonido opcional (apagado). Con «Series»
+  lleva la cuenta: sigue girando igual o vuelve al inicio. Se mide sin magnetómetro, así el metal del gimnasio no lo mueve;
+  si el teléfono no tiene ese sensor, usa la brújula y lo dice. La pantalla no se apaga ni gira mientras cuenta; al salir
+  de la app o de la página, espera en pausa. Es una ayuda de orientación, no un instrumento médico ni deportivo certificado.
+- **Teléfonos pequeños:** la pantalla principal se desliza, así la esfera no se encoge.
+- **Permiso nuevo:** VIBRATE, solo para «Giro»; Android lo concede sin preguntar. Sigue sin permiso de internet.
+
+**Herramientas para Arka (solo lectura, con su prueba en `McpTest`):**
+- `compass_level`: los campos de antes y, además, `aligned`, `heading_locked`, `missing` (`turn`, `raise_edge`, `lay_flat`,
+  `heading_unavailable`), `turn_degrees`, `turn_side`, `raise_edge` y `raise_degrees`. Arka: «¿está alineado el
+  teléfono?», «¿qué me falta para alinearlo?», «¿cuánto tengo que girar para volver al rumbo?».
+- `compass_turn` (nueva, sin argumentos): fase, grados, lado, vueltas, objetivo, lo que falta, series y sensor. Empezar,
+  pausar y terminar solo se hace en el teléfono. Arka: «¿cuánto he girado?», «¿cuántas vueltas llevo?», «¿cuántas series
+  de giros hice?», «¿cuánto me falta para el objetivo?».
+
+Las frases son una propuesta: las intenciones de Arka aún no están hechas.
+
+**Sin herramienta MCP (y por qué):** el movimiento nuevo (mejora lo que ya dan `compass_heading` y `compass_deviation`) y las
+tarjetas (solo abren páginas).
+
+**No probado en un teléfono real:** el movimiento, «Alineación», «Giro», sus vibraciones y el sonido solo se probaron con
+señales simuladas, pruebas unitarias, Robolectric y capturas.
+
 # Brújula 1.0.0: rumbo fijado, nivel y barómetro
 
 > **Actualizar desde 0.8.1 necesita desinstalar una vez:** la clave de firma cambió, así que Android no deja instalar
