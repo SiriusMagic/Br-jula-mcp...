@@ -2,14 +2,19 @@ package com.zirakusa.brujula
 
 import android.app.Application
 import android.content.Context
+import com.zirakusa.brujula.data.TurnCounter
 import com.zirakusa.brujula.sensors.BarometerSensor
 import com.zirakusa.brujula.sensors.CompassSensor
 import com.zirakusa.brujula.sensors.LocationWatcher
+import com.zirakusa.brujula.sensors.TurnSensor
 
 /** One compass, one barometer and one location for the whole app: the screen and Arka's tools share them. */
 class BrujulaApplication : Application() {
     val compass by lazy { CompassSensor(this) }
     val barometer by lazy { BarometerSensor(this) }
+    val turnSensor by lazy { TurnSensor(this) }
+    /** The count of «Giro»: the screen moves it, Arka only reads it. */
+    val turns = TurnCounter()
     val location by lazy { LocationWatcher(this) }
 
     companion object {

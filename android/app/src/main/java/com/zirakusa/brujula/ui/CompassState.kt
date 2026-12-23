@@ -1,6 +1,7 @@
 package com.zirakusa.brujula.ui
 
 import android.content.SharedPreferences
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,16 +24,20 @@ import com.zirakusa.brujula.data.Heading
 import com.zirakusa.brujula.data.HeadingGlide
 import com.zirakusa.brujula.data.Deviation
 import com.zirakusa.brujula.data.TickDetector
+import com.zirakusa.brujula.data.TurnCounter
+import com.zirakusa.brujula.data.TurnEvent
+import com.zirakusa.brujula.data.TurnPhase
+import com.zirakusa.brujula.data.TurnSource
 import com.zirakusa.brujula.data.Tilt
 import com.zirakusa.brujula.data.TiltGlide
 import com.zirakusa.brujula.ui.theme.Accent
 import com.zirakusa.brujula.ui.theme.LookDefaults
 import com.zirakusa.brujula.ui.theme.ThemeMode
 
-enum class Page { COMPASS, LOCATION, CALIBRATION, SETTINGS, NODE_MAP }
+enum class Page { COMPASS, LOCATION, CALIBRATION, SETTINGS, NODE_MAP, TURN }
 
 /** A short vibration the activity plays (the system's haptic feedback, which follows the phone's own setting). */
-enum class Feedback { TICK, LOCK, CALIBRATED, ALIGNED }
+enum class Feedback { TICK, LOCK, CALIBRATED, ALIGNED, NEAR, REACHED }
 
 /** What the phone's magnetic model (no internet) says for a place: declination (east positive) and the field (µT). */
 data class Magnetic(val declination: Float, val expectedMicrotesla: Float)
@@ -47,6 +52,8 @@ class CompassState(
     /** The phone's World Magnetic Model for a position (GeomagneticField); null in tests without one. */
     private val model: (Fix) -> Magnetic? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
+    /** The count of «Giro», shared with Arka's `compass_turn`. */
+    private val turns: TurnCounter = TurnCounter(),
 ) {
     var heading by mutableFloatStateOf(0f); private set
     /** The heading as drawn on this frame ([frame]): it moves between readings. Read it only while drawing. */
@@ -102,6 +109,38 @@ class CompassState(
     var feedback: (Feedback) -> Unit = {}
     private val tick = TickDetector()
 
+    // «Giro»: how much, which way, repeating and with sound (remembered), and the count itself.
+    var turnGoal by mutableStateOf(prefs.getInt(TURN_GOAL, 90).takeIf { it in TurnCounter.GOALS }); private set
+    var turnSide by mutableIntStateOf(if (prefs.getInt(TURN_SIDE, 1) < 0) -1 else 1); private set
+    var turnRepeat by mutableStateOf(prefs.getBoolean(TURN_REPEAT, false)); private set
+    /** A beep at the goal: off by default. */
+    var turnSound by mutableStateOf(prefs.getBoolean(TURN_SOUND, false)); private set
+    /** What this phone can measure it with; the activity sets it. */
+    var turnSource by mutableStateOf(TurnSource.NONE)
+    var turn by mutableStateOf(turns.state); private set
+    /** What was asked at «Empezar» (it does not change with each reading). */
+    var turnSetup by mutableStateOf(turns.state); private set
+
+    val turnRunning by derivedStateOf { turn.phase == TurnPhase.RUNNING }
+
+    fun changeTurn(goal: Int? = turnGoal, side: Int = turnSide, repeat: Boolean = turnRepeat, sound: Boolean = turnSound) {
+        turnGoal = goal; turnSide = side; turnRepeat = repeat; turnSound = sound
+        prefs.edit { putInt(TURN_GOAL, goal ?: 0); putInt(TURN_SIDE, side); putBoolean(TURN_REPEAT, repeat); putBoolean(TURN_SOUND, sound) }
+    }
+    fun startTurn() {
+        if (turnSource == TurnSource.NONE) return
+        turns.start(turnGoal, turnSide, turnRepeat, turnSource); turn = turns.state; turnSetup = turn
+    }
+    fun pauseTurn() { turns.pause(); turn = turns.state }
+    fun resumeTurn() { turns.resume(); turn = turns.state }
+    fun stopTurn() { turns.stop(); turn = turns.state }
+    /** A direction from the turn's sensor, or from the compass on phones without it. */
+    fun onTurn(direction: Float) {
+        if (turn.phase != TurnPhase.RUNNING) return
+        val event = turns.reading(direction); turn = turns.state
+        when (event) { TurnEvent.NEAR -> feedback(Feedback.NEAR); TurnEvent.REACHED -> feedback(Feedback.REACHED); null -> Unit }
+    }
+
     var themeMode by mutableStateOf(prefs.getString(THEME, null)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.DARK)
         private set
     var accent by mutableStateOf(prefs.getString(ACCENT, null)?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: LookDefaults.accent)
@@ -122,6 +161,7 @@ class CompassState(
         if (heading != h.degrees || h.rate != 0f) readings++
         heading = h.degrees; hasReading = true
         guide()
+        if (turn.source == TurnSource.COMPASS) onTurn(h.degrees)
         if (ticks && page == Page.COMPASS && tick.update(shownHeading)) feedback(Feedback.TICK)
     }
     /** One frame of the drawing; false when nothing is left to move. */
@@ -243,6 +283,7 @@ class CompassState(
             Page.LOCATION -> Page.COMPASS
             Page.SETTINGS -> Page.COMPASS
             Page.NODE_MAP -> Page.LOCATION
+            Page.TURN -> { pauseTurn(); Page.COMPASS }
         }
         return true
     }
@@ -257,6 +298,10 @@ class CompassState(
         private const val TARGET = "target"
         /** Read by Arka's `compass_deviation` too (McpMode). */
         const val LOCKED = "locked"
+        private const val TURN_GOAL = "turn_goal"
+        private const val TURN_SIDE = "turn_side"
+        private const val TURN_REPEAT = "turn_repeat"
+        private const val TURN_SOUND = "turn_sound"
         private const val TICKS = "ticks_30"
     }
 }

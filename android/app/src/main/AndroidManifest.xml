@@ -2,6 +2,8 @@
     <!-- Latitude and longitude under the dial, only if the user allows it (asked politely, optional). No Google services. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- «Giro»: the vibration near the goal and at it. Android grants it without asking. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- «Redireccionar a Hub»: only apps signed with the same key (Gateway Hub) get this permission. -->
     <permission android:name="com.zirakusa.gatewayhub.permission.LINK" android:protectionLevel="signature"
         android:label="@string/hub_link_permission" />

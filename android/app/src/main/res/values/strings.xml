@@ -58,7 +58,7 @@
     <string name="accent_purple">Morado</string>
     <string name="points">Rumbos</string>
     <string name="points_hint">Nombres con 8 puntos (Noroeste) o con 16 (Nornoroeste).</string>
-    <string name="privacy_text">La brújula, el nivel, el barómetro y tu ubicación se leen solo en este teléfono; la ubicación solo si la permites. Brújula no tiene permiso de internet, anuncios, estadísticas ni copias en la nube. El barómetro (si el teléfono lo tiene) no necesita permiso y su presión no se guarda. Solo si enciendes la Conexión IPC con Gateway Hub, Arka (firmada con la misma clave) puede leer dentro del teléfono el rumbo, el rumbo fijado, el nivel, la presión, la ubicación y tus lugares; nunca puede cambiar nada.</string>
+    <string name="privacy_text">La brújula, la inclinación, el giro, el barómetro y tu ubicación se leen solo en este teléfono; la ubicación solo si la permites. Brújula no tiene permiso de internet, anuncios, estadísticas ni copias en la nube. El barómetro (si el teléfono lo tiene) no necesita permiso y su presión no se guarda. Solo si enciendes la Conexión IPC con Gateway Hub, Arka (firmada con la misma clave) puede leer dentro del teléfono el rumbo, el rumbo fijado, la inclinación, el giro, la presión, la ubicación y tus lugares; nunca puede cambiar nada.</string>
 
     <!-- Modo MCP (igual que Stone, Luma, Calculadora y Notas) -->
     <string name="mcp_status_off">Apagado</string>
@@ -193,4 +193,42 @@
     <string name="align_hint_free">Pon el teléfono plano hasta que encaje en el contorno. Fija un rumbo para que también pida girar.</string>
     <string name="align_hint_locked">Gira y aplana el teléfono hasta que encaje en el contorno.</string>
     <string name="align_none">Sin acelerómetro</string>
+    <!-- 1.1.0: Giro -->
+    <string name="turn_title">Giro</string>
+    <string name="turn_card">Cuenta tus giros</string>
+    <string name="turn_intro">Para entrenar: cuenta cuánto giras desde «Empezar» y vibra al acercarte y al llegar. Sujeta el teléfono contra el cuerpo o en la mano, siempre igual.</string>
+    <string name="turn_goal">Objetivo</string>
+    <string name="turn_free">Libre</string>
+    <string name="turn_side">Hacia dónde</string>
+    <string name="turn_left">Izquierda</string>
+    <string name="turn_right">Derecha</string>
+    <string name="turn_repeat">Series</string>
+    <string name="turn_repeat_hint">Repite y lleva la cuenta: sigue girando igual o vuelve al inicio para la siguiente.</string>
+    <string name="turn_sound">Sonido</string>
+    <string name="turn_sound_hint">Un pitido además de la vibración.</string>
+    <string name="turn_start">Empezar</string>
+    <string name="turn_pause">Pausa</string>
+    <string name="turn_resume">Seguir</string>
+    <string name="turn_finish">Terminar</string>
+    <string name="turn_again">Otra vez</string>
+    <string name="turn_done">¡Objetivo cumplido!</string>
+    <string name="turn_arrived">¡Llegaste!</string>
+    <string name="turn_paused">En pausa: lo que gires ahora no cuenta</string>
+    <string name="turn_free_running">Giro libre</string>
+    <string name="turn_goal_left">Objetivo: %1$d° a la izquierda</string>
+    <string name="turn_goal_right">Objetivo: %1$d° a la derecha</string>
+    <string name="turn_left_to_go">por girar</string>
+    <plurals name="turn_turns">
+        <item quantity="one">vuelta</item>
+        <item quantity="many">vueltas</item>
+        <item quantity="other">vueltas</item>
+    </plurals>
+    <plurals name="turn_sets">
+        <item quantity="one">serie</item>
+        <item quantity="many">series</item>
+        <item quantity="other">series</item>
+    </plurals>
+    <string name="turn_by_compass">Este teléfono no tiene el sensor de giro sin imán: se mide con la brújula y el metal cercano puede moverla.</string>
+    <string name="turn_none">Este teléfono no tiene sensores para medir el giro.</string>
+    <string name="turn_disclaimer">Es una ayuda para orientarte, no un instrumento médico ni deportivo certificado. Mira por dónde te mueves.</string>
 </resources>

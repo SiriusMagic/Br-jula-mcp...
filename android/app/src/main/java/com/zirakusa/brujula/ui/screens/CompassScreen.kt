@@ -54,8 +54,8 @@ import com.zirakusa.brujula.ui.theme.CompassColors
     }
 }
 
-@Composable private fun Tall(state: CompassState, actions: AppActions, onAlign: () -> Unit, top: Modifier) {
-    Row(top.fillMaxWidth()) {
+@Composable private fun Tall(state: CompassState, actions: AppActions, onAlign: () -> Unit, modifier: Modifier) {
+    Row(modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = 16.dp, top = 8.dp, end = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             BigReadout(state, 46.sp, Alignment.CenterHorizontally)

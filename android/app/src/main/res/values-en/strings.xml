@@ -55,7 +55,7 @@
     <string name="accent_purple">Purple</string>
     <string name="points">Directions</string>
     <string name="points_hint">Names with 8 points (Northwest) or 16 (North-northwest).</string>
-    <string name="privacy_text">The compass, the level, the barometer and your location are read only on this phone; the location only if you allow it. Compass has no internet permission, ads, analytics or cloud backups. The barometer (if the phone has one) needs no permission and its pressure is not stored. Only if you turn on the IPC connection with Gateway Hub can Arka (signed with the same key) read, inside the phone, the heading, the locked heading, the level, the pressure, the location and your places; it can never change anything.</string>
+    <string name="privacy_text">The compass, the tilt, the turn, the barometer and your location are read only on this phone; the location only if you allow it. Compass has no internet permission, ads, analytics or cloud backups. The barometer (if the phone has one) needs no permission and its pressure is not stored. Only if you turn on the IPC connection with Gateway Hub can Arka (signed with the same key) read, inside the phone, the heading, the locked heading, the tilt, the turn, the pressure, the location and your places; it can never change anything.</string>
 
     <string name="mcp_status_off">Off</string>
     <string name="hub_link_permission">Link with Gateway Hub</string>
@@ -189,4 +189,40 @@
     <string name="align_hint_free">Lay the phone flat until it fits the outline. Lock a heading and it will ask you to turn too.</string>
     <string name="align_hint_locked">Turn and level the phone until it fits the outline.</string>
     <string name="align_none">No accelerometer</string>
+    <!-- 1.1.0: Turn -->
+    <string name="turn_title">Turn</string>
+    <string name="turn_card">Counts your turns</string>
+    <string name="turn_intro">For training: it counts how far you turn from «Start» and vibrates near the goal and at it. Hold the phone against your body or in your hand, always the same way.</string>
+    <string name="turn_goal">Goal</string>
+    <string name="turn_free">Free</string>
+    <string name="turn_side">Which way</string>
+    <string name="turn_left">Left</string>
+    <string name="turn_right">Right</string>
+    <string name="turn_repeat">Sets</string>
+    <string name="turn_repeat_hint">Repeats and keeps count: go on turning the same way or come back to the start for the next one.</string>
+    <string name="turn_sound">Sound</string>
+    <string name="turn_sound_hint">A beep as well as the vibration.</string>
+    <string name="turn_start">Start</string>
+    <string name="turn_pause">Pause</string>
+    <string name="turn_resume">Go on</string>
+    <string name="turn_finish">Finish</string>
+    <string name="turn_again">Again</string>
+    <string name="turn_done">Goal reached!</string>
+    <string name="turn_arrived">You are there!</string>
+    <string name="turn_paused">Paused: turning now does not count</string>
+    <string name="turn_free_running">Free turn</string>
+    <string name="turn_goal_left">Goal: %1$d° to the left</string>
+    <string name="turn_goal_right">Goal: %1$d° to the right</string>
+    <string name="turn_left_to_go">to go</string>
+    <plurals name="turn_turns">
+        <item quantity="one">turn</item>
+        <item quantity="other">turns</item>
+    </plurals>
+    <plurals name="turn_sets">
+        <item quantity="one">set</item>
+        <item quantity="other">sets</item>
+    </plurals>
+    <string name="turn_by_compass">This phone has no turn sensor without a magnetometer: the compass measures it, and metal nearby can move it.</string>
+    <string name="turn_none">This phone has no sensors to measure a turn.</string>
+    <string name="turn_disclaimer">It helps you find your bearings; it is not a certified medical or sports instrument. Watch where you move.</string>
 </resources>

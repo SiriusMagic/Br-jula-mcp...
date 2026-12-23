@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,16 +26,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zirakusa.brujula.R
+import com.zirakusa.brujula.data.TurnPhase
 import com.zirakusa.brujula.ui.CompassState
+import com.zirakusa.brujula.ui.Page
 import com.zirakusa.brujula.ui.theme.CompassColors
 import com.zirakusa.brujula.ui.theme.CompassFonts
+import kotlin.math.roundToInt
 
-/** Under the dial: the small card that opens «Alineación», with its dot and what is missing. */
+/** Under the dial: the small cards that open «Alineación» (with its dot and what is missing) and «Giro». */
 @Composable fun ToolCards(state: CompassState, onAlign: () -> Unit, modifier: Modifier = Modifier) =
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val g = state.guidance
         ToolCard(stringResource(R.string.align_title), g?.let { guidanceSteps(it)[0] } ?: stringResource(if (state.hasLevel) R.string.level_waiting else R.string.align_none),
             when { g == null -> CompassColors.Tick; g.aligned -> CompassColors.Guide; else -> CompassColors.Pending }, Modifier.weight(1f), onAlign)
+        val turned by remember(state) { derivedStateOf { state.turn.takeIf { it.phase != TurnPhase.IDLE }?.degrees?.roundToInt() } }
+        ToolCard(stringResource(R.string.turn_title), turned?.let { turnedText(it) } ?: stringResource(R.string.turn_card),
+            if (turned != null) CompassColors.Pending else CompassColors.Accent, Modifier.weight(1f)) { state.page = Page.TURN }
     }
 
 @Composable private fun ToolCard(title: String, line: String, dot: Color, modifier: Modifier, onClick: () -> Unit) =

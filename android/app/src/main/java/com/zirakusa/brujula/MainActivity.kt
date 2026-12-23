@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -16,9 +17,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
+import com.zirakusa.brujula.data.TurnSource
 import com.zirakusa.brujula.mcp.McpMode
+import com.zirakusa.brujula.sensors.Buzzer
 import com.zirakusa.brujula.ui.AppActions
 import com.zirakusa.brujula.ui.BrujulaApp
 import com.zirakusa.brujula.ui.CompassState
@@ -36,6 +40,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var state: CompassState
     private val compass by lazy { BrujulaApplication.of(this).compass }
     private val location by lazy { BrujulaApplication.of(this).location }
+    private val turnSensor by lazy { BrujulaApplication.of(this).turnSensor }
+    private val buzzer by lazy { Buzzer(this) }
     private val barometer by lazy { BrujulaApplication.of(this).barometer }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         state.locationAllowed = location.allowed()
@@ -50,14 +56,24 @@ class MainActivity : ComponentActivity() {
             // Android's own World Magnetic Model: declination and expected field for this place, without internet.
             val g = android.hardware.GeomagneticField(fix.latitude.toFloat(), fix.longitude.toFloat(), (fix.altitude ?: 0.0).toFloat(), System.currentTimeMillis())
             com.zirakusa.brujula.ui.Magnetic(g.declination, g.fieldStrength / 1000f)
-        })
+        }, turns = BrujulaApplication.of(this).turns)
         state.hasCompass = compass.available
         state.hasBarometer = barometer.available
         state.hasLevel = compass.hasAccelerometer
+        state.turnSource = when { turnSensor.available -> TurnSource.GAME; compass.available -> TurnSource.COMPASS; else -> TurnSource.NONE }
+        // After a restart of the screen nothing was counted meanwhile: say so with a pause.
+        state.pauseTurn()
         state.feedback = ::haptic
         McpMode.load(this)
         setContent {
             BrujulaTheme(state.themeMode, state.amoled, state.accent) {
+                // The turn's sensor is on only while a turn is being counted.
+                val counting = state.turnRunning
+                LaunchedEffect(counting) {
+                    if (counting && state.turn.source == TurnSource.GAME) turnSensor.start(state::onTurn) else turnSensor.stop()
+                    // An arm in motion must not turn the screen: that would restart it and pause the count.
+                    requestedOrientation = if (counting) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
                 val lightBars = CompassColors.isLight
                 SideEffect {
                     WindowCompat.getInsetsController(window, window.decorView).run {
@@ -77,6 +93,7 @@ class MainActivity : ComponentActivity() {
         // The screen stays on while the compass is in use, like the phone's own.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         compass.displayRotation = ::rotation
+        turnSensor.displayRotation = ::rotation
         compass.onHeading = state::onHeading
         compass.onAccuracy = { runOnUiThread { state.onAccuracy(it) } }
         compass.onField = state::onField
@@ -94,6 +111,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        // Out of sight nothing is measured: «Giro» waits in pause.
+        state.pauseTurn(); turnSensor.stop(); buzzer.release()
         compass.stop(this); location.stop(this); barometer.stop(this)
         compass.onHeading = {}; compass.onAccuracy = {}; compass.onField = { _, _, _ -> }; compass.onTilt = {}
         barometer.onPressure = {}; location.onFix = {}; location.onSatellites = { _, _ -> }
@@ -104,11 +123,12 @@ class MainActivity : ComponentActivity() {
     private fun askLocation() =
         permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
 
-    /** The system's haptic feedback: no VIBRATE permission, and it follows the phone's own «vibrate on touch» setting. */
+    /** The system's haptic feedback, which follows the phone's own «vibrate on touch» setting; «Giro» has its own, stronger ([Buzzer]). */
     private fun haptic(kind: Feedback) {
+        if (kind == Feedback.NEAR || kind == Feedback.REACHED) { buzzer.play(kind == Feedback.REACHED, state.turnSound); return }
         val constant = when (kind) {
             Feedback.TICK -> HapticFeedbackConstants.CLOCK_TICK
-            Feedback.LOCK -> HapticFeedbackConstants.VIRTUAL_KEY
+            Feedback.LOCK, Feedback.NEAR, Feedback.REACHED -> HapticFeedbackConstants.VIRTUAL_KEY
             Feedback.CALIBRATED, Feedback.ALIGNED -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
         }
         window.decorView.performHapticFeedback(constant)

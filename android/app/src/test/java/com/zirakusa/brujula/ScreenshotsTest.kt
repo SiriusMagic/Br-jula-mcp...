@@ -241,6 +241,63 @@ class ScreenshotsTest {
         onView(isRoot()).captureRoboImage("build/screenshots/brujula-align-landscape.png")
     }
 
+    /** «Giro»: choosing, turning, near, there (repeating and not), paused by Back, and the notice when the compass measures it. */
+    @Test fun turning() {
+        prefs.edit().clear().commit()
+        val state = state().apply { onTilt(held(1f, 0f)); turnSource = com.zirakusa.brujula.data.TurnSource.GAME }
+        val felt = mutableListOf<com.zirakusa.brujula.ui.Feedback>()
+        state.feedback = { felt += it }
+        fun shot(name: String) { compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-turn-$name.png") }
+        fun turn(from: Int, to: Int) { for (d in if (to > from) from..to else from downTo to) state.onTurn(com.zirakusa.brujula.data.Angles.wrap(d.toFloat())) }
+        compose.setContent { BrujulaTheme(state.themeMode, state.amoled, state.accent) { BrujulaApp(state) } }
+        shot("cards")
+        compose.onNodeWithText("Giro").performClick()
+        compose.onNodeWithText("no un instrumento médico", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("180°").performScrollTo().performClick(); assertEquals(180, state.turnGoal)
+        compose.onNodeWithText("Series").performScrollTo().performClick(); assertEquals(true, state.turnRepeat)
+        compose.onNodeWithText("Objetivo").performScrollTo(); shot("setup")
+        compose.onNodeWithText("Empezar").performClick()
+        turn(0, 127)
+        compose.onNodeWithContentDescription("127° a la derecha").assertIsDisplayed(); compose.onNodeWithText("Objetivo: 180° a la derecha").assertIsDisplayed()
+        shot("running")
+        turn(128, 181)
+        compose.onNodeWithText("¡Llegaste!").assertIsDisplayed()
+        assertEquals(listOf(com.zirakusa.brujula.ui.Feedback.NEAR, com.zirakusa.brujula.ui.Feedback.REACHED), felt)
+        shot("arrived")
+        turn(182, 1204)
+        compose.onNodeWithContentDescription("1204° a la derecha").assertIsDisplayed(); compose.onNodeWithText("3").assertIsDisplayed()
+        state.changeTheme(ThemeMode.LIGHT); shot("light")
+        state.back(); turn(0, 90)                                                          // away from the page it waits
+        compose.onNodeWithText("1204° a la derecha").assertIsDisplayed()
+        state.page = Page.TURN
+        compose.onNodeWithText("Seguir").assertIsDisplayed(); shot("paused")
+        compose.onNodeWithText("Terminar").performClick(); compose.onNodeWithText("Empezar").assertIsDisplayed()
+        state.changeTurn(goal = 90, side = -1, repeat = false); state.turnSource = com.zirakusa.brujula.data.TurnSource.COMPASS
+        compose.onNodeWithText("se mide con la brújula", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithText("Empezar").performClick()
+        state.onHeading(Heading(30f, Accuracy.HIGH)); state.onHeading(Heading(330f, Accuracy.HIGH)); state.onHeading(Heading(299f, Accuracy.HIGH))
+        compose.onNodeWithText("¡Objetivo cumplido!").assertIsDisplayed(); compose.onNodeWithContentDescription("91° a la izquierda").assertIsDisplayed()
+        compose.onNodeWithText("Otra vez").assertIsDisplayed(); shot("done")
+    }
+
+    @Config(qualifiers = "es-w891dp-h411dp-land-xhdpi")
+    @Test fun turningLandscape() {
+        prefs.edit().clear().commit()
+        val state = state().apply { turnSource = com.zirakusa.brujula.data.TurnSource.GAME; page = Page.TURN; changeTurn(side = -1); startTurn(); onTurn(10f); onTurn(312f) }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithContentDescription("58° a la izquierda").assertIsDisplayed()
+        onView(isRoot()).captureRoboImage("build/screenshots/brujula-turn-landscape.png")
+    }
+
+    /** Without any sensor to turn with, it says so and does not offer to start. */
+    @Test fun turningWithoutSensor() {
+        val state = state().apply { hasCompass = false; page = Page.TURN; startTurn() }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithText("no tiene sensores para medir el giro", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Empezar").assertDoesNotExist()
+        assertEquals(com.zirakusa.brujula.data.TurnPhase.IDLE, state.turn.phase)
+    }
+
     /** A short phone: the dial is still there, and on «Alineación» the words scroll. */
     @Config(qualifiers = "es-w360dp-h640dp-xhdpi")
     @Test fun smallPhone() {
