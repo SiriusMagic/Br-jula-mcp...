@@ -38,6 +38,9 @@ class McpTest {
         var hpa: Float? = 1000f
         override suspend fun pressure() = hpa
         override suspend fun heading() = reading
+        val counter = com.zirakusa.brujula.data.TurnCounter()
+        override fun turn() = counter.state
+        override var turnBy = com.zirakusa.brujula.data.TurnSource.GAME
         override fun place() = where
         override fun now() = 1_763_000_042_000
     }
@@ -60,7 +63,7 @@ class McpTest {
     @Test fun toolsListIsReadOnly() {
         val tools = rpc(reader, "tools/list").getJSONObject("result").getJSONArray("tools")
         assertEquals(listOf("compass_heading", "compass_location", "compass_points", "compass_route", "compass_deviation",
-            "compass_level", "compass_pressure"), (0 until tools.length()).map { tools.getJSONObject(it).getString("name") })
+            "compass_level", "compass_pressure", "compass_turn"), (0 until tools.length()).map { tools.getJSONObject(it).getString("name") })
         (0 until tools.length()).forEach { assertTrue(tools.getJSONObject(it).getJSONObject("annotations").getBoolean("readOnlyHint")) }
         val init = rpc(reader, "initialize").getJSONObject("result")
         assertEquals("brujula", init.getJSONObject("serverInfo").getString("name"))
@@ -155,6 +158,49 @@ class McpTest {
         assertEquals("BAD_ARGUMENT", code("compass_pressure", JSONObject().put("sea_level", 1020)))
         assertEquals("BAD_ARGUMENT", code("compass_level", JSONObject().put("axis", "x")))
         assertEquals("BAD_ARGUMENT", code("compass_deviation", JSONObject().put("lock", 90)))
+    }
+
+    /** «Alineación» in compass_level: the old fields stay and it says what is missing. */
+    @Test fun alignmentSaysWhatIsMissing() {
+        fun JSONObject.missing() = getJSONArray("missing").let { a -> (0 until a.length()).map(a::getString) }
+        val turn = ok("compass_level")                                                      // locked at 280°, pointing at 288°, flat
+        assertTrue(turn.getBoolean("level")); assertFalse(turn.getBoolean("aligned")); assertTrue(turn.getBoolean("heading_locked"))
+        assertEquals(listOf("turn"), turn.missing()); assertEquals(-8.0, turn.getDouble("turn_degrees"), 0.05); assertEquals("left", turn.getString("turn_side"))
+        assertTrue(turn.isNull("raise_edge"))
+        data.reading = Heading(279f, Accuracy.HIGH)
+        val there = ok("compass_level")
+        assertTrue(there.getBoolean("aligned")); assertTrue(there.missing().isEmpty()); assertEquals("on_course", there.getString("turn_side"))
+        data.lock = null; data.level = com.zirakusa.brujula.data.Tilt(0.0699f, 0f, 1f)      // the right edge 4° up
+        val tilted = ok("compass_level")
+        assertFalse(tilted.getBoolean("aligned")); assertFalse(tilted.getBoolean("heading_locked")); assertTrue(tilted.isNull("turn_degrees"))
+        assertEquals(listOf("raise_edge"), tilted.missing()); assertEquals("left", tilted.getString("raise_edge")); assertEquals(4.0, tilted.getDouble("raise_degrees"), 0.05)
+        assertEquals(4.0, tilted.getDouble("roll"), 0.05); assertEquals(1.5, tilted.getDouble("tolerance"), 1e-9)
+        data.level = com.zirakusa.brujula.data.Tilt(0f, 1f, 0f)
+        assertEquals(listOf("lay_flat"), ok("compass_level").missing())
+        data.level = com.zirakusa.brujula.data.Tilt(0f, 0f, 1f); data.lock = 10f; data.hasCompass = false
+        val blind = ok("compass_level")                                                     // a lock but no compass now
+        assertTrue(blind.getBoolean("level")); assertFalse(blind.getBoolean("aligned")); assertEquals(listOf("heading_unavailable"), blind.missing())
+    }
+
+    /** «Giro»: read only, as the phone has it. */
+    @Test fun turnCounter() {
+        val idle = ok("compass_turn")
+        assertEquals("idle", idle.getString("phase")); assertFalse(idle.getBoolean("active")); assertEquals("game_rotation_vector", idle.getString("source"))
+        assertTrue(idle.isNull("goal_degrees")); assertTrue(idle.getString("hint").contains("Giro"))
+        data.counter.start(360, -1, true, com.zirakusa.brujula.data.TurnSource.COMPASS)
+        for (d in 0..760 step 10) data.counter.reading(com.zirakusa.brujula.data.Angles.wrap(-d.toFloat()))
+        data.counter.pause()
+        val t = ok("compass_turn")
+        assertEquals("paused", t.getString("phase")); assertTrue(t.getBoolean("active"))
+        assertEquals(-760.0, t.getDouble("degrees"), 0.05); assertEquals("left", t.getString("side")); assertEquals(2, t.getInt("turns"))
+        assertEquals(360, t.getInt("goal_degrees")); assertEquals("left", t.getString("goal_side")); assertEquals(320.0, t.getDouble("remaining_degrees"), 0.05)
+        assertTrue(t.getBoolean("repeat")); assertEquals(2, t.getInt("sets")); assertEquals("compass", t.getString("source")); assertTrue(t.getBoolean("affected_by_metal"))
+        assertEquals("BAD_ARGUMENT", code("compass_turn", JSONObject().put("start", true)))
+        assertEquals("BAD_ARGUMENT", code("compass_turn", JSONObject().put("goal", 90)))
+        assertEquals("UNKNOWN_TOOL", code("compass_turn_start"))
+        assertEquals("paused", data.counter.state.phase.key)                                // nothing changed it
+        data.counter.stop(); data.turnBy = com.zirakusa.brujula.data.TurnSource.NONE
+        assertEquals("NO_SENSOR", code("compass_turn"))
     }
 
     /** No barometer, no reading yet or no compass: an error the AI can read, never a made-up value. */

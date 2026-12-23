@@ -1,9 +1,13 @@
 package com.zirakusa.brujula.mcp
 
+import com.zirakusa.brujula.data.Alignment
 import com.zirakusa.brujula.data.Barometer
 import com.zirakusa.brujula.data.Deviation
 import com.zirakusa.brujula.data.Directions
 import com.zirakusa.brujula.data.Tilt
+import com.zirakusa.brujula.data.TurnPhase
+import com.zirakusa.brujula.data.TurnSource
+import com.zirakusa.brujula.data.TurnState
 import com.zirakusa.brujula.data.Dms
 import com.zirakusa.brujula.data.Fix
 import com.zirakusa.brujula.data.Geo
@@ -44,6 +48,10 @@ interface CompassData {
     val hasLevel: Boolean get() = false
     /** Air pressure in hPa, waiting a moment for the barometer if the screen is closed. */
     suspend fun pressure(): Float? = null
+    /** «Giro» as it is now on the phone. */
+    fun turn(): TurnState = TurnState()
+    /** What this phone can measure a turn with. */
+    val turnBy: TurnSource get() = TurnSource.NONE
     fun now(): Long = System.currentTimeMillis()
 }
 
@@ -82,11 +90,18 @@ object CompassTools {
             "now: signed degrees (positive = turned right/clockwise of the lock), whole degrees and the side (left, right or " +
             "on_course within 2°). locked=false when nothing is locked. Locking is only done on the phone.", schema()),
         Tool("compass_level", "The phone's tilt from its sensors: pitch and roll in degrees, degrees from lying flat, whether it " +
-            "is held upright and, if so, how far its edge is from horizontal, and whether it is level (within 1.5°). The " +
-            "compass reads best lying level.", schema()),
+            "is held upright and, if so, how far its edge is from horizontal, and whether it is level (within 1.5°). Also " +
+            "«Alineación»: whether the phone is lying flat and, if a heading is locked, pointing at it (within 2°), and what is " +
+            "missing: how far to turn and which way (the shorter one) and which edge to raise and how much. The compass reads " +
+            "best lying level.", schema()),
         Tool("compass_pressure", "Air pressure from the phone's barometer in hPa and the altitude estimated from it with the " +
             "standard barometric formula (sea level 1013.25 hPa; the weather can shift it by tens of metres). NO_SENSOR when " +
             "the phone has no barometer.", schema()),
+        Tool("compass_turn", "«Giro», the turn counter for sport, as it is now on the phone: phase (idle, running, paused, done), " +
+            "degrees turned since the start (signed, right positive, no limit) and the side, whole turns, the goal in degrees " +
+            "(null when free) and its side, degrees left, whether it repeats, sets completed and which sensor measures it. It is " +
+            "started, paused and finished only on the phone. An orientation aid, not a certified medical or sports instrument. " +
+            "NO_SENSOR when the phone cannot measure turns.", schema()),
     )
 
     suspend fun call(name: String, args: JSONObject, data: CompassData): JSONObject {
@@ -100,6 +115,7 @@ object CompassTools {
             "compass_deviation" -> deviation(data)
             "compass_level" -> level(data)
             "compass_pressure" -> pressure(data)
+            "compass_turn" -> turn(data)
             else -> location(data)
         }
     }
@@ -138,10 +154,43 @@ object CompassTools {
     private suspend fun level(data: CompassData): JSONObject {
         if (!data.hasLevel) throw ToolFailure("NO_SENSOR", "This phone has no accelerometer, which the level needs.")
         val t = data.tilt() ?: throw ToolFailure("NO_READING", "The sensors gave no reading. Try again in a moment.")
+        val lock = data.locked()
+        // Without a heading it still says the level; being on the locked heading is then unknown, so not aligned.
+        val turn = lock?.let { l -> if (data.hasCompass) data.heading()?.let { Alignment.turn(it.degrees, l) } else null }
+        val flat = t.fromFlat <= Alignment.FLAT
+        val turned = lock == null || turn != null && kotlin.math.abs(turn) <= Alignment.TURN
+        val (edge, by) = Alignment.lowEdge(t)
+        val held = t.fromFlat > Alignment.HELD
+        val missing = JSONArray().apply {
+            if (!turned) put(if (turn == null) "heading_unavailable" else "turn")
+            if (!flat) put(if (held) "lay_flat" else "raise_edge")
+        }
         return JSONObject().put("pitch", round(t.pitch.toDouble(), 1)).put("roll", round(t.roll.toDouble(), 1))
             .put("from_flat", round(t.fromFlat.toDouble(), 1)).put("upright", t.upright)
             .put("edge", if (t.upright) round(t.edge.toDouble(), 1) else JSONObject.NULL)
             .put("level", t.level).put("tolerance", Tilt.LEVEL.toDouble())
+            .put("aligned", flat && turned).put("heading_locked", lock != null).put("missing", missing)
+            .put("turn_degrees", turn?.let { round(it.toDouble(), 1) } ?: JSONObject.NULL)
+            .put("turn_side", turn?.let { if (turned) "on_course" else if (it > 0) "right" else "left" } ?: JSONObject.NULL)
+            .put("raise_edge", if (flat || held) JSONObject.NULL else edge.key)
+            .put("raise_degrees", if (flat || held) JSONObject.NULL else round(by.toDouble(), 1))
+    }
+
+    private fun turn(data: CompassData): JSONObject {
+        val t = data.turn()
+        if (data.turnBy == TurnSource.NONE && t.phase == TurnPhase.IDLE) throw ToolFailure("NO_SENSOR", "This phone has no sensor to measure turns.")
+        val idle = t.phase == TurnPhase.IDLE
+        return JSONObject().put("phase", t.phase.key).put("active", t.active)
+            .put("degrees", round(t.degrees, 1)).put("side", when { t.degrees >= 0.5 -> "right"; t.degrees <= -0.5 -> "left"; else -> "none" })
+            .put("turns", t.turns)
+            .put("goal_degrees", t.goal ?: JSONObject.NULL)
+            .put("goal_side", if (t.goal == null) JSONObject.NULL else if (t.side < 0) "left" else "right")
+            .put("remaining_degrees", t.remaining?.let { round(it, 1) } ?: JSONObject.NULL)
+            .put("repeat", t.repeat).put("sets", t.sets)
+            .put("source", (if (idle) data.turnBy else t.source).key)
+            .put("affected_by_metal", (if (idle) data.turnBy else t.source) == TurnSource.COMPASS)
+            .put("hint", if (idle) "No turn under way: the user starts one on the phone, in «Giro»." else JSONObject.NULL)
+            .put("note", "An orientation aid, not a certified medical or sports instrument.")
     }
 
     private suspend fun pressure(data: CompassData): JSONObject {

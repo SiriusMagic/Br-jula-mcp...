@@ -8,6 +8,8 @@ import com.zirakusa.brujula.BuildConfig
 import com.zirakusa.brujula.data.Heading
 import com.zirakusa.brujula.data.Places
 import com.zirakusa.brujula.data.Tilt
+import com.zirakusa.brujula.data.TurnSource
+import com.zirakusa.brujula.data.TurnState
 import com.zirakusa.brujula.sensors.BarometerSensor
 import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.sensors.CompassSensor
@@ -33,7 +35,8 @@ object McpMode {
         p.edit { listOf("arka", "relay", "device", "redirect", "tokens", "enabled").forEach(::remove) }
         val ajustes = app.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
         data = BrujulaApplication.of(app).let { LiveCompass(it.compass, it.location, places = { Places.read(ajustes.getString("places", null)) },
-            lockedHeading = { ajustes.getFloat(CompassState.LOCKED, -1f).takeIf { v -> v >= 0f } }, barometer = it.barometer) }
+            lockedHeading = { ajustes.getFloat(CompassState.LOCKED, -1f).takeIf { v -> v >= 0f } }, barometer = it.barometer,
+            turns = { it.turns.state }, turnSource = { if (it.turnSensor.available) TurnSource.GAME else if (it.compass.available) TurnSource.COMPASS else TurnSource.NONE }) }
     }
 
     private var data: CompassData? = null
@@ -54,13 +57,16 @@ object McpMode {
  */
 class LiveCompass(private val compass: CompassSensor, private val location: LocationWatcher,
     private val places: () -> List<com.zirakusa.brujula.data.Place> = { emptyList() },
-    private val lockedHeading: () -> Float? = { null }, private val barometer: BarometerSensor? = null) : CompassData {
+    private val lockedHeading: () -> Float? = { null }, private val barometer: BarometerSensor? = null,
+    private val turns: () -> TurnState = { TurnState() }, private val turnSource: () -> TurnSource = { TurnSource.NONE }) : CompassData {
+    override fun turn() = turns()
+    override val turnBy get() = turnSource()
     override fun saved() = places()
     override fun locked() = lockedHeading()
     override val hasBarometer get() = barometer?.available == true
     override val hasLevel get() = compass.hasAccelerometer
 
-    /** From the accelerometer alone: works without a magnetometer. */
+    /** Fused when there is a rotation vector, else from the accelerometer alone: works without a magnetometer. */
     override suspend fun tilt(): Tilt? {
         compass.latestTilt?.takeIf { now() - compass.latestTiltAt < FRESH_MS }?.let { return it }
         if (!compass.hasAccelerometer) return null
