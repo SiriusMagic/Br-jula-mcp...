@@ -51,29 +51,19 @@ data class Tilt(val x: Float, val y: Float, val z: Float) {
         return Angles.diff(((a / 90f).roundToInt() * 90f), a)
     }
 
-    /** The error the level shows: the edge when upright, else the tilt from flat. */
+    /** How far from level: the edge when upright, else the tilt from flat. */
     val error get() = if (upright) abs(edge) else fromFlat
-    /** Level within [LEVEL] degrees: the compass reads best like this (lying flat), the bubble turns green. */
+    /** Level within [LEVEL] degrees: the compass reads best like this (lying flat). */
     val level get() = error <= LEVEL
 
-    /**
-     * Where the bubble sits in a round level, from -1 to 1 on each axis (screen axes, y down as drawn): it floats to the
-     * higher side and reaches the rim at [FULL] degrees.
-     */
-    val bubble: Pair<Float, Float> get() {
-        var bx = (roll / FULL).coerceIn(-1f, 1f)
-        var by = (-pitch / FULL).coerceIn(-1f, 1f)
-        val r = sqrt(bx * bx + by * by)
-        if (r > 1f) { bx /= r; by /= r }
-        return (bx + 0f) to (by + 0f)   // never -0.0
-    }
-
-    /** Upright: where the bubble sits in a straight tube, -1 (left end) to 1 (right end); it floats to the higher end. */
-    val bar get() = (edge / FULL).coerceIn(-1f, 1f)
+    /** As a direction of length 1 (nothing measured: flat). */
+    val unit get() = if (x * x + y * y + z * z < 1e-6f) Tilt(0f, 0f, 1f) else Tilt(x / norm, y / norm, z / norm)
+    /** The same to the eye (about 0.05°): not worth another frame. */
+    fun near(o: Tilt) = abs(x - o.x) < EYE && abs(y - o.y) < EYE && abs(z - o.z) < EYE
 
     companion object {
         const val LEVEL = 1.5f
-        const val FULL = 20f
+        private const val EYE = 0.0008f
 
         /**
          * From the accelerometer (phone axes; at rest it reads «up» times g) to the screen's axes, for the screen's

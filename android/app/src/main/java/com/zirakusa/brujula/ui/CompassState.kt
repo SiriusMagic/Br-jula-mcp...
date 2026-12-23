@@ -8,7 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.zirakusa.brujula.data.Accuracy
+import com.zirakusa.brujula.data.Alignment
+import com.zirakusa.brujula.data.AlignmentTracker
 import com.zirakusa.brujula.data.Angles
+import com.zirakusa.brujula.data.Guidance
 import com.zirakusa.brujula.data.Calibration
 import com.zirakusa.brujula.data.Geo
 import com.zirakusa.brujula.data.LatLon
@@ -21,6 +24,7 @@ import com.zirakusa.brujula.data.HeadingGlide
 import com.zirakusa.brujula.data.Deviation
 import com.zirakusa.brujula.data.TickDetector
 import com.zirakusa.brujula.data.Tilt
+import com.zirakusa.brujula.data.TiltGlide
 import com.zirakusa.brujula.ui.theme.Accent
 import com.zirakusa.brujula.ui.theme.LookDefaults
 import com.zirakusa.brujula.ui.theme.ThemeMode
@@ -28,7 +32,7 @@ import com.zirakusa.brujula.ui.theme.ThemeMode
 enum class Page { COMPASS, LOCATION, CALIBRATION, SETTINGS, NODE_MAP }
 
 /** A short vibration the activity plays (the system's haptic feedback, which follows the phone's own setting). */
-enum class Feedback { TICK, LOCK, CALIBRATED }
+enum class Feedback { TICK, LOCK, CALIBRATED, ALIGNED }
 
 /** What the phone's magnetic model (no internet) says for a place: declination (east positive) and the field (µT). */
 data class Magnetic(val declination: Float, val expectedMicrotesla: Float)
@@ -76,6 +80,14 @@ class CompassState(
 
     /** Where «up» points (the level); null until the sensor answers. */
     var tilt by mutableStateOf<Tilt?>(null); private set
+    /** The tilt as drawn on this frame; read it only while drawing. */
+    var drawnTilt by mutableStateOf<Tilt?>(null); private set
+    private val tiltGlide = TiltGlide()
+    /** «Alineación»: what is missing to be flat and on the locked heading, in whole degrees; null until the sensor answers. */
+    var guidance by mutableStateOf<Guidance?>(null); private set
+    private val tracker = AlignmentTracker()
+    /** The page «Alineación» is in front: only there does fitting vibrate. */
+    var aligning = false
     /** The phone has a barometer; the activity sets it. */
     var hasBarometer by mutableStateOf(false)
     /** Air pressure in hPa, when the barometer has answered. */
@@ -109,11 +121,29 @@ class CompassState(
         if (!hasReading) drawnHeading = glide.frame(h.nanos)
         if (heading != h.degrees || h.rate != 0f) readings++
         heading = h.degrees; hasReading = true
+        guide()
         if (ticks && page == Page.COMPASS && tick.update(shownHeading)) feedback(Feedback.TICK)
     }
     /** One frame of the drawing; false when nothing is left to move. */
-    fun frame(nanos: Long): Boolean { drawnHeading = glide.frame(nanos); return !glide.settled }
-    fun onTilt(next: Tilt) { tilt = next }
+    fun frame(nanos: Long): Boolean { 
+        drawnHeading = glide.frame(nanos); drawnTilt = tiltGlide.frame(nanos)
+        return !glide.settled || !tiltGlide.settled
+    }
+    /** Only what the eye would notice counts as a change: a phone on the table is not redrawn. */
+    fun onTilt(next: Tilt) {
+        val t = next.unit
+        if (tilt?.near(t) == true) return
+        if (tilt == null) drawnTilt = t
+        tilt = t; tiltGlide.reading(t); readings++
+        guide()
+    }
+    private fun guide() {
+        val t = tilt ?: return
+        val was = guidance?.aligned == true
+        val next = tracker.update(t, locked?.takeIf { hasReading }?.let { Alignment.turn(heading, it) })
+        guidance = next
+        if (next.aligned && !was && aligning && page == Page.COMPASS) feedback(Feedback.ALIGNED)
+    }
     fun onPressure(hpa: Float) { pressure = hpa }
 
     /** A touch on the dial: lock the heading now, or free it if locked. Nothing to lock before the first reading. */
@@ -121,6 +151,7 @@ class CompassState(
         if (locked == null && !hasReading) return
         locked = if (locked != null) null else heading
         prefs.edit { if (locked == null) remove(LOCKED) else putFloat(LOCKED, locked!!) }
+        guide()
         feedback(Feedback.LOCK)
     }
     /** The locked heading in the dial's frame (true north when used). */

@@ -42,21 +42,22 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 /**
- * The main screen: the top bar, then two pages side by side (swipe): the compass and the bubble level, with two dots
- * saying which one shows; Back on the level returns to the compass. «Brújula calibrada» appears under the top bar for 2 s when the calibration closed by itself.
+ * The main screen: the top bar, then two pages side by side (swipe): the compass and «Alineación», with two dots
+ * saying which one shows; Back on the second returns to the compass. «Brújula calibrada» appears under the top bar for 2 s when the calibration closed by itself.
  */
 @Composable fun CompassPager(state: CompassState, actions: AppActions, onSettings: () -> Unit) {
     val pager = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
-    // Back on the level page returns to the compass page (the app only closes from the compass).
+    // Back on «Alineación» returns to the compass page (the app only closes from the compass).
     BackHandler(pager.currentPage != 0) { scope.launch { pager.animateScrollToPage(0) } }
+    LaunchedEffect(pager.settledPage) { state.aligning = pager.settledPage == 1 }
     LaunchedEffect(state.calibratedNotice) { if (state.calibratedNotice) { delay(NOTICE_MS); state.dismissCalibrated() } }
     FrameLoop(state)
     Box(Modifier.fillMaxSize().background(CompassColors.Background).systemBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             CompassTopBar(onSettings)
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
-                if (page == 0) CompassScreen(state, actions) else LevelScreen(state)
+                if (page == 0) CompassScreen(state, actions) { scope.launch { pager.animateScrollToPage(1) } } else AlignmentScreen(state)
             }
             Dots(pager.currentPage)
         }

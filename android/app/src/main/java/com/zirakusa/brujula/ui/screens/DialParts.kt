@@ -1,5 +1,6 @@
 package com.zirakusa.brujula.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,9 @@ import com.zirakusa.brujula.R
 import com.zirakusa.brujula.data.Barometer
 import com.zirakusa.brujula.data.Deviation
 import com.zirakusa.brujula.data.Directions
+import com.zirakusa.brujula.data.Eye
+import com.zirakusa.brujula.data.Pose
+import com.zirakusa.brujula.data.Vec3
 import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.ui.theme.CompassColors
 import com.zirakusa.brujula.ui.theme.CompassFonts
@@ -65,14 +69,25 @@ fun deviationColor(side: Deviation.Side): Color = if (side == Deviation.Side.ON_
     val label = stringResource(if (state.locked == null) R.string.lock_action else R.string.unlock_action)
     Box(Modifier.size(side).clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = label,
         enabled = state.hasReading) { state.toggleLock() }, contentAlignment = Alignment.Center) {
-        val tilt = state.tilt
         Dial({ state.drawnShown }, letters, Modifier.fillMaxSize(), target = state.toTarget?.second, sun = state.sun,
-            locked = state.lockedShown, arc = { deviationColor(Deviation(it).side) }, bubble = tilt?.bubble, level = tilt?.level == true)
+            locked = state.lockedShown, arc = { deviationColor(Deviation(it).side) })
+        MiniSlab(state, Modifier.size(side * 0.42f))
     }
 }
 
-/** Under the dial: the lock (or how to set it) and whether the phone lies level enough for the best reading. */
-@Composable fun DialFooter(state: CompassState, align: TextAlign = TextAlign.Center) = Column(Modifier.fillMaxWidth()) {
+/** In the middle of the dial, the white object of «Alineación» leaning with the phone; its arrow is green when flat. */
+@Composable private fun MiniSlab(state: CompassState, modifier: Modifier) {
+    val eye = remember { Eye(elevation = 58.0, focus = Vec3(0.0, 0.0, 0.0)) }
+    if (state.guidance == null) return
+    Canvas(modifier) {
+        val tilt = state.drawnTilt ?: return@Canvas
+        val stage = Stage(eye, center, size.minDimension * 0.74f)
+        slab(stage, Pose.of(tilt), 0.0, if (tilt.fromFlat <= com.zirakusa.brujula.data.Alignment.FLAT) CompassColors.Guide else CompassColors.Pending, CompassColors.Shade, detail = false)
+    }
+}
+
+/** Under the dial: the lock (or how to set it) and the card of «Alineación». */
+@Composable fun DialFooter(state: CompassState, onAlign: () -> Unit, align: TextAlign = TextAlign.Center) = Column(Modifier.fillMaxWidth()) {
     // Whole degrees and side: the text only recomposes when one of them changes.
     val d by remember(state) { derivedStateOf { state.deviation?.let { it.side to it.whole } } }
     val lock = state.lockedShown
@@ -90,11 +105,7 @@ fun deviationColor(side: Deviation.Side): Color = if (side == Deviation.Side.ON_
     } else if (state.hasReading) {
         Text(stringResource(R.string.lock_hint), Modifier.fillMaxWidth(), color = CompassColors.Muted, fontSize = 13.sp, textAlign = align)
     }
-    state.tilt?.let { t ->
-        Text(if (t.level) stringResource(R.string.level_ok) else stringResource(R.string.level_tilted, t.error.roundToInt()),
-            Modifier.fillMaxWidth().padding(top = 2.dp), color = if (t.level) CompassColors.Guide else CompassColors.Muted,
-            fontSize = 13.sp, textAlign = align)
-    }
+    ToolCards(state, onAlign, Modifier.padding(top = 8.dp))
 }
 
 /** «Presión 1013,2 hPa» and the altitude estimated from it, or plainly that this phone has no barometer. */
@@ -107,10 +118,10 @@ fun deviationColor(side: Deviation.Side): Color = if (side == Deviation.Side.ON_
             Barometer.altitude(hpa).roundToInt())
     }
     Column(modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.pressure_label), fontFamily = CompassFonts.Label, fontSize = 10.sp, letterSpacing = 0.8.sp,
+        Text(stringResource(R.string.pressure_label), fontFamily = CompassFonts.Label, fontSize = 10.sp, lineHeight = 13.sp, letterSpacing = 0.8.sp,
             color = CompassColors.Muted)
         Text(text, fontFamily = if (hpa != null && state.hasBarometer) CompassFonts.Mono else CompassFonts.Label,
             fontSize = if (hpa != null && state.hasBarometer) 15.sp else 13.sp, color = if (state.hasBarometer) CompassColors.Text else CompassColors.Muted)
-        if (hpa != null && state.hasBarometer) Text(stringResource(R.string.pressure_hint), fontSize = 11.sp, color = CompassColors.Muted)
+        if (hpa != null && state.hasBarometer) Text(stringResource(R.string.pressure_hint), fontSize = 11.sp, lineHeight = 14.sp, color = CompassColors.Muted)
     }
 }

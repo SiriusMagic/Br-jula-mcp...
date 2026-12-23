@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
         val constant = when (kind) {
             Feedback.TICK -> HapticFeedbackConstants.CLOCK_TICK
             Feedback.LOCK -> HapticFeedbackConstants.VIRTUAL_KEY
-            Feedback.CALIBRATED -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
+            Feedback.CALIBRATED, Feedback.ALIGNED -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
         }
         window.decorView.performHapticFeedback(constant)
     }

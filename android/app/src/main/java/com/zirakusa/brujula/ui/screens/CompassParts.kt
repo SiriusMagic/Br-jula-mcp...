@@ -50,16 +50,16 @@ import kotlin.math.roundToInt
 }
 
 /** La altitud del GPS en grande (JetBrains Mono, blanco), o por qué aún no hay. */
-@Composable fun AltitudeReading(fix: Fix?, big: TextUnit) = Column {
-    Text(stringResource(R.string.altitude_label), fontFamily = CompassFonts.Label, fontSize = 15.sp, color = CompassColors.Muted)
+@Composable fun AltitudeReading(fix: Fix?, big: TextUnit) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Text(stringResource(R.string.altitude_label), Modifier.alignByBaseline(), fontFamily = CompassFonts.Label, fontSize = 15.sp, color = CompassColors.Muted)
     val metres = fix?.altitude
     if (metres == null) {
-        Text(stringResource(R.string.altitude_unknown), fontFamily = CompassFonts.Label, fontSize = 13.sp, color = CompassColors.Muted,
-            modifier = Modifier.padding(top = 4.dp))
+        Text(stringResource(R.string.altitude_unknown), fontFamily = CompassFonts.Label, fontSize = 13.sp, lineHeight = 17.sp, color = CompassColors.Muted,
+            modifier = Modifier.alignByBaseline())
     } else Text(buildAnnotatedString {
         append(altitudeText(metres))
         withStyle(SpanStyle(fontSize = big * 0.42f)) { append(" m") }
-    }, fontFamily = CompassFonts.Mono, fontSize = big, color = CompassColors.Text, maxLines = 1)
+    }, Modifier.alignByBaseline(), fontFamily = CompassFonts.Mono, fontSize = big, color = CompassColors.Text, maxLines = 1)
 }
 
 /** Tarjetas pequeñas con lo que de verdad se sabe del GPS: precisión, fuente y satélites (sin inventar datos). */

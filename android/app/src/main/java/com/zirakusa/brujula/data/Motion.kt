@@ -105,6 +105,27 @@ class HeadingGlide {
     }
 }
 
+/** The drawn tilt: eases to the measured one so a slow sensor does not show steps. */
+class TiltGlide {
+    private var goal: Tilt? = null
+    private var drawn: Tilt? = null
+    private var last = 0L
+
+    fun reading(t: Tilt) { goal = t; if (drawn == null) drawn = t }
+
+    fun frame(nanos: Long): Tilt? {
+        val to = goal ?: return null
+        val from = drawn ?: to
+        val go = share(((nanos - last) / 1e9).coerceIn(0.0, 0.05), 0.03).toFloat()
+        last = nanos
+        val next = Tilt(from.x + go * (to.x - from.x), from.y + go * (to.y - from.y), from.z + go * (to.z - from.z))
+        drawn = if (next.near(to)) to else next
+        return drawn
+    }
+
+    val settled get() = drawn == goal
+}
+
 /**
  * Which way the phone points, flat or upright. Flat it is where the top of the screen points; upright (in front of the
  * eyes) that points at the sky, so it is where the back of the phone looks. It changes from one to the other with room in

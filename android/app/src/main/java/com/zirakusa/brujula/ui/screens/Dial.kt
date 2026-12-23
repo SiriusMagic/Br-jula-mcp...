@@ -28,17 +28,14 @@ import com.zirakusa.brujula.ui.theme.CompassColors
  * N (with a small triangle in the accent) E S O inside, all turning with the heading so north stays north. The accent line
  * at the top stays still: it is where the phone points. Optional: the sun (yellow) and the place of «Ir a» (green arrow),
  * as directions in the same frame as [heading], which is read while drawing: turning repaints the dial and recomposes nothing. With a [locked] heading, a bar and a dot mark it on the ring of marks and
- * an arc along that ring joins it to the top line ([arc] colour: how far off). In the middle, the level: a fixed cross in a ring and the bubble
- * ([bubble], -1…1 on each axis), green when [level].
+ * an arc along that ring joins it to the top line ([arc] colour: how far off).
  */
 @Composable fun Dial(heading: () -> Float, letters: List<String>, modifier: Modifier = Modifier, target: Float? = null, sun: Float? = null,
-    locked: Float? = null, arc: (off: Float) -> Color = { Color.Unspecified }, bubble: Pair<Float, Float>? = null, level: Boolean = false) {
+    locked: Float? = null, arc: (off: Float) -> Color = { Color.Unspecified }) {
     val measurer = rememberTextMeasurer()
     val text = CompassColors.Text
     val tick = CompassColors.Tick
     val accent = CompassColors.Accent
-    val muted = CompassColors.Muted
-    val guide = CompassColors.Guide
     val sunColor = CompassColors.Sun
     val goal = CompassColors.Goal
     val numbers = remember(measurer) {
@@ -90,24 +87,8 @@ import com.zirakusa.brujula.ui.theme.CompassColors
             drawArc(lockColor.copy(alpha = 0.25f), -90f, off, useCenter = false, topLeft = corner, size = box, style = Stroke(r * 0.14f))
             drawArc(lockColor, -90f, off, useCenter = false, topLeft = corner, size = box, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
         }
-        bubble?.let { (bx, by) -> levelCross(r, bx, by, if (level) guide else muted, tick) }
         drawLine(accent, Offset(c.x, c.y - r * 0.995f), Offset(c.x, c.y - r * 0.70f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
     }
-}
-
-/** The cross and ring of the level in the middle of the dial, and the bubble that floats to the higher side. */
-private fun DrawScope.levelCross(r: Float, bx: Float, by: Float, bubbleColor: Color, line: Color) {
-    val c = center
-    val ring = r * 0.34f
-    val dot = r * 0.07f
-    val w = 1.2.dp.toPx()
-    drawCircle(line, ring, c, style = Stroke(w))
-    drawCircle(line, dot * 1.25f, c, style = Stroke(w))
-    drawLine(line, Offset(c.x - ring, c.y), Offset(c.x + ring, c.y), strokeWidth = w)
-    drawLine(line, Offset(c.x, c.y - ring), Offset(c.x, c.y + ring), strokeWidth = w)
-    val at = Offset(c.x + bx * (ring - dot), c.y + by * (ring - dot))
-    drawCircle(bubbleColor.copy(alpha = 0.35f), dot, at)
-    drawCircle(bubbleColor, dot, at, style = Stroke(2.dp.toPx()))
 }
 
 /** Radius (share of the dial's) of the lock's dot and the deviation arc: the middle of the ring of marks. */

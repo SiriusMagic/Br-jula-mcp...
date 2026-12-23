@@ -45,7 +45,9 @@ object LookDefaults {
  */
 data class Palette(val background: Color, val card: Color, val raised: Color, val chip: Color, val text: Color, val muted: Color,
     val tick: Color, val light: Boolean, val ok: Color = Color(0xFF3DD68C), val goal: Color = Color(0xFF2EC4B6),
-    val sun: Color = Color(0xFFFFC247))
+    val sun: Color = Color(0xFFFFC247),
+    /** «Alineación»: the disc of the ring (near and far from the light) and the shaded side of the white object. */
+    val ground: Color = Color(0xFF23262C), val groundFar: Color = Color(0xFF14161A), val shade: Color = Color(0xFF6F7685))
 
 private val Amoled = Palette(Color(0xFF000000), Color(0xFF1C1C1E), Color(0xFF2A2A2C), Color(0xFF2C2C2E), Color(0xFFF2F2F2),
     Color(0xFF9A9A9E), Color(0xFF6E6E73), light = false)
@@ -53,7 +55,8 @@ private val Amoled = Palette(Color(0xFF000000), Color(0xFF1C1C1E), Color(0xFF2A2
 private val Dark = Amoled.copy(background = Color(0xFF0E0F12), card = Color(0xFF1A1C20), raised = Color(0xFF22252A),
     chip = Color(0xFF2A2D33), text = Color(0xFFFFFFFF), muted = Color(0xFF8E9199), tick = Color(0xFF5A5D66))
 private val Light = Palette(Color(0xFFF5F5F7), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFE9E9EC), Color(0xFF151515),
-    Color(0xFF7C7C80), Color(0xFFA8A8AE), light = true, ok = Color(0xFF12855A), goal = Color(0xFF0B7F78), sun = Color(0xFFC98A00))
+    Color(0xFF7C7C80), Color(0xFFA8A8AE), light = true, ok = Color(0xFF12855A), goal = Color(0xFF0B7F78), sun = Color(0xFFC98A00),
+    ground = Color(0xFFE6E8ED), groundFar = Color(0xFFD3D7DF), shade = Color(0xFF98A0AF))
 
 /**
  * The global theme, like Notas: every screen reads its colours here; they follow Ajustes › Temas (state, so a change
@@ -80,6 +83,11 @@ object CompassColors {
     val Goal get() = palette.goal
     /** The sun on the dial. */
     val Sun get() = palette.sun
+    /** Not there yet, in «Alineación» and «Giro»: the same amber as the sun. */
+    val Pending get() = palette.sun
+    val Ground get() = palette.ground
+    val GroundFar get() = palette.groundFar
+    val Shade get() = palette.shade
     val isLight get() = palette.light
 
     /** Changes only what differs, so painting with the same theme never asks for another frame. */

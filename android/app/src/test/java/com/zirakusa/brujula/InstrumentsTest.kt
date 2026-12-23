@@ -32,23 +32,16 @@ class InstrumentsTest {
         val flat = Tilt(0f, 0f, 9.81f)
         assertTrue(flat.level); assertFalse(flat.upright)
         assertEquals(0f, flat.fromFlat, 1e-3f)
-        assertEquals(0f to 0f, flat.bubble)
 
-        // Right edge raised 10°: roll +10, the bubble floats right (to the high side).
+        // Right edge raised 10°: roll +10.
         val a = Math.toRadians(10.0)
         val right = Tilt(sin(a).toFloat(), 0f, cos(a).toFloat())
         assertEquals(10f, right.roll, 1e-3f); assertEquals(10f, right.fromFlat, 1e-3f)
         assertFalse(right.level)
-        assertEquals(0.5f, right.bubble.first, 1e-3f); assertEquals(0f, right.bubble.second, 1e-3f)
 
-        // Top edge raised: the bubble goes up the screen (negative y as drawn).
+        // Top edge raised: pitch +10.
         val top = Tilt(0f, sin(a).toFloat(), cos(a).toFloat())
-        assertEquals(10f, top.pitch, 1e-3f); assertEquals(-0.5f, top.bubble.second, 1e-3f)
-
-        // Far over: the bubble stays on the rim.
-        val far = Tilt(1f, 1f, 0.2f)
-        val (bx, by) = far.bubble
-        assertEquals(1f, bx * bx + by * by, 1e-3f)
+        assertEquals(10f, top.pitch, 1e-3f)
 
         // Standing on its bottom edge, leaning 1°: upright, level within 1.5°.
         val lean = Math.toRadians(1.0)
@@ -58,8 +51,8 @@ class InstrumentsTest {
         val side = Math.toRadians(5.0)
         val landscape = Tilt(cos(side).toFloat(), -sin(side).toFloat(), 0f)
         assertEquals(5f, landscape.edge, 1e-3f); assertFalse(landscape.level)
-        assertEquals(0.25f, landscape.bar, 1e-3f)
-        assertEquals(-1f, Tilt(-0.7f, 0.7f, 0f).bar, 1e-3f)   // 45° over: the bubble stays at the end
+        assertEquals(1f, Tilt(3f, 4f, 12f).unit.let { it.x * it.x + it.y * it.y + it.z * it.z }, 1e-5f)
+        assertTrue(flat.unit.near(Tilt(0.0003f, 0f, 1f))); assertFalse(flat.unit.near(right))
     }
 
     /** The accelerometer's axes turned to the screen's for each rotation (quarter turns). */

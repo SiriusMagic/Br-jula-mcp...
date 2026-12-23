@@ -146,7 +146,7 @@
     <string name="places_empty_title">Aún no hay lugares</string>
     <string name="location_off_title">La ubicación del teléfono está apagada</string>
     <string name="location_off">Enciéndela (desliza desde arriba › Ubicación) y toca Reintentar. El GPS no necesita internet.</string>
-    <!-- 1.0.0: lectura grande, rumbo fijado, nivel, barómetro -->
+    <!-- 1.0.0: lectura grande, rumbo fijado, barómetro -->
     <string-array name="directions_short_16">
         <item>N</item><item>NNE</item><item>NE</item><item>ENE</item><item>E</item><item>ESE</item><item>SE</item><item>SSE</item>
         <item>S</item><item>SSO</item><item>SO</item><item>OSO</item><item>O</item><item>ONO</item><item>NO</item><item>NNO</item>
@@ -158,24 +158,39 @@
     <string name="lock_on_course">En el rumbo fijado</string>
     <string name="lock_right">%1$d° a la derecha</string>
     <string name="lock_left">%1$d° a la izquierda</string>
-    <string name="level_ok">Nivelado: la lectura es más exacta</string>
-    <string name="level_tilted">Inclinado %1$d°: ponlo plano para más exactitud</string>
-    <string name="level_title">Nivel de burbuja</string>
     <string name="level_waiting">Esperando al sensor…</string>
-    <string name="level_ok_short">Nivelado</string>
-    <string name="level_tilted_short">Inclinado %1$s°</string>
     <string name="level_edge">Borde</string>
-    <string name="level_flat_hint">Apoya el teléfono boca arriba. Ponlo de canto para usarlo como nivel recto.</string>
-    <string name="level_upright_hint">Apoya un borde del teléfono en la superficie. Túmbalo para el nivel redondo.</string>
     <string name="pressure_label">PRESIÓN ATMOSFÉRICA</string>
     <string name="pressure_line">%1$s hPa · altitud ≈ %2$d m</string>
     <string name="pressure_hint">Altitud estimada con la fórmula barométrica estándar; el clima la mueve decenas de metros.</string>
     <string name="pressure_waiting">Leyendo el barómetro…</string>
-    <string name="pressure_none">Este teléfono no tiene barómetro (sensor de presión): no se puede medir la presión.</string>
+    <string name="pressure_none">Este teléfono no tiene barómetro.</string>
     <string name="calibrated_notice">Brújula calibrada</string>
     <string name="page_of">Página %1$d de %2$d</string>
     <string name="location_turn_on">Activar ubicación</string>
     <string name="ticks">Vibrar cada 30°</string>
     <string name="ticks_hint">Un toque suave al pasar por 0°, 30°, 60°… Sigue el ajuste de vibración al tocar del teléfono.</string>
-    <string name="no_accelerometer">Este teléfono no tiene acelerómetro: el nivel no puede funcionar.</string>
+    <string name="no_accelerometer">Este teléfono no tiene acelerómetro: no se puede medir su inclinación.</string>
+    <!-- 1.1.0: Alineación -->
+    <string name="align_title">Alineación</string>
+    <string name="align_scene">Tu teléfono en tres dimensiones sobre la rosa de los vientos, y el contorno donde debe encajar</string>
+    <string name="align_ok">Alineado</string>
+    <string name="align_off">Sin alinear</string>
+    <string name="align_fits">Plano y en el rumbo fijado</string>
+    <string name="align_fits_flat">El teléfono está plano</string>
+    <string name="align_almost">Ya casi: un poco más</string>
+    <string name="align_turn_right">Gira %1$d° a la derecha</string>
+    <string name="align_turn_left">Gira %1$d° a la izquierda</string>
+    <string name="align_raise_left">Levanta el borde izquierdo %1$d°</string>
+    <string name="align_raise_right">Levanta el borde derecho %1$d°</string>
+    <string name="align_raise_top">Levanta el borde de arriba %1$d°</string>
+    <string name="align_raise_bottom">Levanta el borde de abajo %1$d°</string>
+    <string name="align_lay_flat">Ponlo plano, boca arriba</string>
+    <string name="align_pitch">Cabeceo</string>
+    <string name="align_roll">Alabeo</string>
+    <string name="align_heading">Rumbo</string>
+    <string name="align_release">Soltar el rumbo %1$d°</string>
+    <string name="align_hint_free">Pon el teléfono plano hasta que encaje en el contorno. Fija un rumbo para que también pida girar.</string>
+    <string name="align_hint_locked">Gira y aplana el teléfono hasta que encaje en el contorno.</string>
+    <string name="align_none">Sin acelerómetro</string>
 </resources>

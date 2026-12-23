@@ -35,26 +35,34 @@ import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.ui.theme.CompassColors
 
 /**
- * The compass page. Tall: the big reading (degrees, point and name), the dial (touch to lock the heading; the level in
- * its middle) with the altitude ruler on the right; below, the heading ruler (0°–360°) and a panel with north, the GPS,
+ * The compass page. Tall: the big reading (degrees, point and name), the dial (touch to lock the heading; the object of
+ * «Alineación» in its middle) with the altitude ruler on the right; below, the heading ruler (0°–360°) and a panel with north, the GPS,
  * the barometer and the position. Wide (landscape, or 600 dp and more): the dial on the left, the readings in the middle
  * and the altitude ruler on the right, the heading ruler at the bottom. The dial ([Dial]) and its logic are the same.
  */
-@Composable fun CompassScreen(state: CompassState, actions: AppActions) {
+@Composable fun CompassScreen(state: CompassState, actions: AppActions, onAlign: () -> Unit) {
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value.toInt() }
     val wide = ScreenShape.wide(width, LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE)
-    Column(Modifier.fillMaxSize()) { if (wide) Wide(state, actions) else Tall(state, actions) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On a short phone the page scrolls, so the dial never shrinks to nothing.
+        val short = !wide && maxHeight < 660.dp
+        val square = maxWidth
+        Column(Modifier.fillMaxSize().then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
+            if (wide) Wide(state, actions, onAlign)
+            else Tall(state, actions, onAlign, if (short) Modifier.height(square + 130.dp) else Modifier.weight(1f))
+        }
+    }
 }
 
-@Composable private fun ColumnScope.Tall(state: CompassState, actions: AppActions) {
-    Row(Modifier.weight(1f).fillMaxWidth()) {
+@Composable private fun Tall(state: CompassState, actions: AppActions, onAlign: () -> Unit, top: Modifier) {
+    Row(top.fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = 16.dp, top = 8.dp, end = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             BigReadout(state, 46.sp, Alignment.CenterHorizontally)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
                 LockableDial(state, minOf(maxWidth, maxHeight))
             }
-            DialFooter(state)
+            DialFooter(state, onAlign)
             Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) { AltitudeReading(state.fix, 30.sp) }
         }
         AltitudeRuler(state.fix?.altitude, stringResource(R.string.altitude_scale), Modifier.width(64.dp).fillMaxHeight().padding(vertical = 8.dp))
@@ -71,7 +79,7 @@ import com.zirakusa.brujula.ui.theme.CompassColors
     }
 }
 
-@Composable private fun ColumnScope.Wide(state: CompassState, actions: AppActions) {
+@Composable private fun ColumnScope.Wide(state: CompassState, actions: AppActions, onAlign: () -> Unit) {
     Row(Modifier.weight(1f).fillMaxWidth()) {
         BoxWithConstraints(Modifier.weight(0.5f).fillMaxHeight().padding(10.dp), contentAlignment = Alignment.Center) {
             LockableDial(state, minOf(maxWidth, maxHeight))
@@ -81,7 +89,7 @@ import com.zirakusa.brujula.ui.theme.CompassColors
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)) {
                 BigReadout(state, 44.sp, Alignment.Start)
                 Spacer(Modifier.height(6.dp))
-                DialFooter(state, TextAlign.Start)
+                DialFooter(state, onAlign, TextAlign.Start)
                 Spacer(Modifier.height(6.dp))
                 NorthLine(state, TextAlign.Start)
                 Spacer(Modifier.height(10.dp))

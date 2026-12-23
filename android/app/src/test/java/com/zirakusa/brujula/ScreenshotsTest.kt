@@ -174,7 +174,7 @@ class ScreenshotsTest {
         onView(isRoot()).captureRoboImage("build/screenshots/brujula-settings-green.png")
     }
 
-    /** 1.0.0: a touch locks the heading and the arc shows the deviation; the level in the dial; the barometer; swipe to the level. */
+    /** 1.0.0: a touch locks the heading and the arc shows the deviation; the object in the dial; the barometer; swipe to «Alineación». */
     @Test fun lockLevelPressureAndSwipe() {
         prefs.edit().clear().commit()
         val state = CompassState(prefs).apply {
@@ -185,42 +185,98 @@ class ScreenshotsTest {
         compose.onNodeWithText("Toca la esfera para fijar el rumbo").assertExists()
         compose.onNodeWithText("100°").assertExists(); compose.onNodeWithText("E").assertExists()
         compose.onNodeWithText("752,3 hPa · altitud ≈ 2442 m").assertExists()
-        compose.onNodeWithText("Inclinado 3°", substring = true).assertExists()
+        compose.onNodeWithText("Levanta el borde izquierdo 3°").assertExists()
         compose.onNode(hasClickLabel("Fijar el rumbo")).performClick()
         assertEquals(100f, state.locked!!, 0f)
         state.onHeading(Heading(140f, Accuracy.HIGH)); state.onTilt(com.zirakusa.brujula.data.Tilt(0f, 0f, 1f))
         compose.onNodeWithText("40° a la derecha").assertExists()
-        compose.onNodeWithText("Nivelado: la lectura es más exacta").assertExists()
+        compose.onNodeWithText("Gira 40° a la izquierda").assertExists()
         compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-locked.png")
         compose.onNodeWithText("140°").performTouchInput { swipeLeft() }
-        compose.onNodeWithText("Nivel de burbuja").assertIsDisplayed()
-        compose.onNodeWithText("Nivelado").assertExists()
-        compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-level.png")
+        compose.onNodeWithText("Sin alinear").assertIsDisplayed()
         state.onTilt(com.zirakusa.brujula.data.Tilt(0.1f, 1f, 0f))                         // standing on its edge
-        compose.onNodeWithText("Borde").assertExists()
-        compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-level-upright.png")
-        androidx.test.espresso.Espresso.pressBack()                                       // Back on the level: to the compass
+        compose.onNodeWithText("Borde").assertExists(); compose.onNodeWithText("Ponlo plano, boca arriba").assertExists()
+        compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-align-upright.png")
+        androidx.test.espresso.Espresso.pressBack()                                       // Back on «Alineación»: to the compass
         compose.waitForIdle()
         compose.onNodeWithText("Rumbo fijado 100°", substring = true).assertIsDisplayed()
         assertEquals(Page.COMPASS, state.page)
     }
 
-    /** A phone without a magnetometer still has the level (accelerometer only). */
+    /** «Alineación», aligned and not, in the dark and the light theme, opened from its card. */
+    @Test fun alignment() {
+        prefs.edit().clear().commit()
+        val state = CompassState(prefs).apply { onHeading(Heading(65f, Accuracy.HIGH)); onTilt(held(0f, 0f)); toggleLock(); onHeading(Heading(42f, Accuracy.HIGH)); onTilt(held(4f, -2f)) }
+        val felt = mutableListOf<com.zirakusa.brujula.ui.Feedback>()
+        state.feedback = { felt += it }
+        compose.setContent { BrujulaTheme(state.themeMode, state.amoled, state.accent) { BrujulaApp(state) } }
+        compose.onNodeWithText("Gira 23° a la derecha").performClick()
+        compose.onNodeWithText("Sin alinear").assertIsDisplayed()
+        compose.onNodeWithText("Levanta el borde izquierdo 4°").assertIsDisplayed()
+        fun shot(name: String) { for (mode in listOf(ThemeMode.DARK, ThemeMode.LIGHT)) {
+            state.changeTheme(mode); compose.waitForIdle(); onView(isRoot()).captureRoboImage("build/screenshots/brujula-align-$name-${mode.name.lowercase()}.png")
+        } }
+        shot("off")
+        state.onHeading(Heading(130f, Accuracy.HIGH)); state.onTilt(held(-14f, 17f))
+        compose.onNodeWithText("Gira 65° a la izquierda").assertIsDisplayed(); compose.onNodeWithText("Levanta el borde de abajo 17°").assertIsDisplayed()
+        shot("far")
+        assertEquals(0, felt.size)
+        state.onHeading(Heading(65.4f, Accuracy.HIGH)); state.onTilt(held(0.3f, 0.4f))
+        compose.onNodeWithText("Alineado").assertIsDisplayed()
+        state.onHeading(Heading(64f, Accuracy.HIGH)); state.onHeading(Heading(65f, Accuracy.HIGH))
+        assertEquals(listOf(com.zirakusa.brujula.ui.Feedback.ALIGNED), felt)                // once, not at every reading
+        shot("ok")
+        compose.onNodeWithText("Soltar el rumbo 65°").performClick()
+        compose.onNodeWithText("El teléfono está plano").assertIsDisplayed()
+        shot("free")
+    }
+
+    @Config(qualifiers = "es-w891dp-h411dp-land-xhdpi")
+    @Test fun alignmentLandscape() {
+        prefs.edit().clear().commit()
+        val state = CompassState(prefs).apply { onHeading(Heading(300f, Accuracy.HIGH)); toggleLock(); onHeading(Heading(318f, Accuracy.HIGH)); onTilt(held(-6f, 5f)) }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithText("Alineación").performScrollTo().performClick()
+        compose.onNodeWithText("Sin alinear").assertIsDisplayed()
+        onView(isRoot()).captureRoboImage("build/screenshots/brujula-align-landscape.png")
+    }
+
+    /** A short phone: the dial is still there, and on «Alineación» the words scroll. */
+    @Config(qualifiers = "es-w360dp-h640dp-xhdpi")
+    @Test fun smallPhone() {
+        prefs.edit().clear().commit()
+        val state = state().apply { onTilt(held(8f, 3f)) }
+        compose.setContent { BrujulaTheme { BrujulaApp(state) } }
+        compose.onNodeWithText("Alineación").assertIsDisplayed()
+        onView(isRoot()).captureRoboImage("build/screenshots/brujula-small.png")
+        compose.onNodeWithText("Alineación").performClick()
+        compose.onNodeWithText("Fijar el rumbo").performScrollTo().assertIsDisplayed()
+        onView(isRoot()).captureRoboImage("build/screenshots/brujula-small-align.png")
+    }
+
+    /** The right edge raised [roll] degrees and the top edge raised [pitch]. */
+    private fun held(roll: Float, pitch: Float): com.zirakusa.brujula.data.Tilt {
+        val r = Math.toRadians(roll.toDouble()); val p = Math.toRadians(pitch.toDouble())
+        return com.zirakusa.brujula.data.Tilt((Math.tan(r)).toFloat(), Math.tan(p).toFloat(), 1f)
+    }
+
+    /** A phone without a magnetometer still has «Alineación» (accelerometer only). */
     @Test fun levelWithoutMagnetometer() {
         prefs.edit().clear().commit()
         val state = CompassState(prefs).apply { hasCompass = false; onTilt(com.zirakusa.brujula.data.Tilt(0f, 0f, 1f)) }
         compose.setContent { BrujulaTheme { BrujulaApp(state) } }
         compose.onNodeWithText("Este teléfono no tiene brújula (magnetómetro).").performTouchInput { swipeLeft() }
-        compose.onNodeWithText("Nivelado").assertIsDisplayed()
+        compose.onNodeWithText("Alineado").assertIsDisplayed()
+        compose.onNodeWithText("El teléfono está plano").assertIsDisplayed()
     }
 
-    /** Without an accelerometer the level says so instead of waiting forever. */
+    /** Without an accelerometer «Alineación» says so instead of waiting forever. */
     @Test fun noAccelerometerIsSaid() {
         prefs.edit().clear().commit()
         val state = CompassState(prefs).apply { hasCompass = false; hasLevel = false }
         compose.setContent { BrujulaTheme { BrujulaApp(state) } }
         compose.onNodeWithText("Este teléfono no tiene brújula (magnetómetro).").performTouchInput { swipeLeft() }
-        compose.onNodeWithText("Este teléfono no tiene acelerómetro: el nivel no puede funcionar.").assertIsDisplayed()
+        compose.onNodeWithText("Este teléfono no tiene acelerómetro: no se puede medir su inclinación.").assertIsDisplayed()
     }
 
     /** No barometer is said plainly; the phone's location off offers «Activar ubicación»; «Brújula calibrada» shows. */
