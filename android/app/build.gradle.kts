@@ -12,8 +12,8 @@ android {
         applicationId = "com.zirakusa.brujula"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.1.1"
+        versionCode = 14
+        versionName = "1.2.0"
     }
     buildFeatures { compose = true; buildConfig = true }
     buildTypes {
@@ -47,6 +47,8 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     // Same coroutines as Stone, Luma, Calculadora and Notas (the MCP tools wait briefly for the sensor with them).
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // «Geología»: the engine, written in Rust (its source is private; only what is compiled is here).
+    implementation(files("libs/geologia.aar"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18")
     testImplementation("androidx.compose.ui:ui-test-junit4")

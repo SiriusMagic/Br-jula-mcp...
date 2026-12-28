@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
         state.hasCompass = compass.available
         state.hasBarometer = barometer.available
         state.hasLevel = compass.hasAccelerometer
+        state.hasGeology = compass.hasAccelerometer && com.zirakusa.brujula.geo.GeoDesk.offered
         state.turnSource = when { turnSensor.available -> TurnSource.GAME; compass.available -> TurnSource.COMPASS; else -> TurnSource.NONE }
         // After a restart of the screen nothing was counted meanwhile: say so with a pause.
         state.pauseTurn()

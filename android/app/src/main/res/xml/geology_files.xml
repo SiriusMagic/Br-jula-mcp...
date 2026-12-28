@@ -1,0 +1,5 @@
+<!-- Only the photo being taken and the file being shared are lent, one at a time. -->
+<paths>
+    <files-path name="photos" path="geology/photos/" />
+    <cache-path name="shared" path="geology/" />
+</paths>

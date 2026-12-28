@@ -49,6 +49,8 @@ class McpTest {
         override fun turn() = counter.state
         override var turnBy = com.zirakusa.brujula.data.TurnSource.GAME
         override fun place() = where
+        var log = checkNotNull(McpTest::class.java.getResource("/geologia.jsonl")).readText().lines().filter { it.isNotBlank() }.map { com.zirakusa.brujula.data.Rock(JSONObject(it)) }.asReversed()
+        override fun rocks() = log
         override fun now() = 1_763_000_042_000
     }
 
@@ -70,7 +72,7 @@ class McpTest {
     @Test fun toolsListIsReadOnly() {
         val tools = rpc(reader, "tools/list").getJSONObject("result").getJSONArray("tools")
         assertEquals(listOf("compass_heading", "compass_location", "compass_points", "compass_route", "compass_deviation",
-            "compass_level", "compass_pressure", "compass_turn"), (0 until tools.length()).map { tools.getJSONObject(it).getString("name") })
+            "compass_level", "compass_pressure", "compass_turn", "compass_rocks", "compass_rock"), (0 until tools.length()).map { tools.getJSONObject(it).getString("name") })
         (0 until tools.length()).forEach { assertTrue(tools.getJSONObject(it).getJSONObject("annotations").getBoolean("readOnlyHint")) }
         val init = rpc(reader, "initialize").getJSONObject("result")
         assertEquals("brujula", init.getJSONObject("serverInfo").getString("name"))
@@ -338,5 +340,30 @@ class McpTest {
         // Off, Arka can only ask: a notification, never the switch.
         hub.enable(false)
         assertEquals("NEEDS_PERSON", send("connect", android.os.Bundle()).getString("error")); assertFalse(hub.enabled)
+    }
+
+    /** «Geología»: what was measured, without telling where until the person allows it. */
+    @Test fun theGeologyLog() {
+        val all = ok("compass_rocks"); assertEquals(data.log.size, all.getInt("count")); assertEquals(minOf(20, data.log.size), all.getJSONArray("rocks").length())
+        val beds = ok("compass_rocks", JSONObject().put("structure", "bedding").put("limit", 2)); assertEquals(2, beds.getJSONArray("rocks").length())
+        val bed = beds.getJSONArray("rocks").getJSONObject(0); assertEquals("bedding", bed.getString("structure")); assertEquals("true", bed.getString("north")); assertFalse(bed.isNull("latitude"))
+        val one = ok("compass_rock", JSONObject().put("id", "sim-001").put("section", 113).put("with", "SIM-002"))
+        assertEquals("023/43 SE", one.getString("notation")); assertEquals(42.9, one.getDouble("apparent_dip"), 1e-9); assertEquals(47.1, one.getJSONObject("pole").getDouble("plunge"), 1e-9)
+        assertTrue(one.getDouble("angle_between") in 0.0..90.0); assertFalse(one.isNull("intersection"))
+        assertEquals(data.log.first { it.reading != null }.id, ok("compass_rock").getString("id"))
+
+        data.sharesPlace = false
+        for (r in listOf(ok("compass_rocks"), ok("compass_rock", JSONObject().put("id", "SIM-001")))) {
+            assertTrue(r.getBoolean("location_hidden")); val text = r.toString()
+            for (secret in listOf("-4.00", "-3.99", "-79.2", "2128")) assertFalse(secret, secret in text)
+        }
+        // The names and notes leave without their keys.
+        data.log = listOf(com.zirakusa.brujula.data.Rock(JSONObject().put("id", "R-001").put("lithology", "clave 48392017").put("notes", "clave 48392017").put("photos", org.json.JSONArray(listOf("x.jpg")))))
+        val photo = ok("compass_rock", JSONObject().put("id", "R-001")); assertFalse("48392017" in photo.toString()); assertEquals("photo", photo.getString("kind")); assertFalse("x.jpg" in photo.toString())
+        assertEquals("NO_PLANE", code("compass_rock", JSONObject().put("id", "R-001").put("section", 10)))
+        assertEquals("NOT_FOUND", code("compass_rock")); assertEquals("NOT_FOUND", code("compass_rock", JSONObject().put("id", "G-9")))
+        for (bad in listOf(JSONObject().put("structure", "x"), JSONObject().put("limit", 0), JSONObject().put("limit", 51), JSONObject().put("limit", "2"), JSONObject().put("delete", true))) assertEquals(bad.toString(), "BAD_ARGUMENT", code("compass_rocks", bad))
+        for (bad in listOf(JSONObject().put("section", 361), JSONObject().put("section", "n"), JSONObject().put("id", 4), JSONObject().put("id", ""))) assertEquals(bad.toString(), "BAD_ARGUMENT", code("compass_rock", bad))
+        data.log = emptyList(); assertEquals(0, ok("compass_rocks").getInt("count"))
     }
 }

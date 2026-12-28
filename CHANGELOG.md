@@ -1,3 +1,25 @@
+# Brújula 1.2.0: «Geología»
+
+> **No probado en un teléfono real.** El motor se comprobó en el ordenador con sensores simulados. Para trabajo profesional,
+> compáralo primero con una brújula geológica.
+
+**Nuevo: medir rocas** (tarjeta «Geología», bajo la esfera; solo en teléfonos ARM)
+- **Medir:** apoya la espalda del teléfono en la roca y mantén pulsado hasta que vibre. Da rumbo, buzamiento, hacia dónde buza, su
+  error y si la medida es buena, regular o mala, con el motivo. Varias medidas de la misma cara se promedian.
+- **Norte de confianza:** si hay hierro o roca magnética, avisa y sigue el norte con el giroscopio. Con ubicación, el norte es
+  el verdadero.
+- **Roca:** una foto con la cámara del teléfono da el tamaño del grano, las bandas y el contraste. Cuando guardas tres fotos con
+  nombre de al menos dos rocas, dice a cuál se parece. Todo dentro del teléfono y sin permiso de cámara.
+- **Registro:** todas las medidas y fotos, por tipo, con su estereograma. Toca una para cambiar tipo, nombre o notas, marcar «Estrato
+  volcado», ver el buzamiento en un corte o borrarla. Se exporta a CSV, GeoJSON (para QGIS) y estereograma.
+- **Preparar:** calibra la brújula con un 8 y corrige la cámara que sobresale.
+
+**Arka** (solo lectura)
+- `compass_rocks` lee el registro y `compass_rock` una medida, su polo, su buzamiento en un corte y el cruce con otra. Las
+  coordenadas siguen saliendo solo si lo confirmas; las fotos no salen nunca.
+
+El motor está escrito en Rust y va compilado dentro de la app; su código fuente no es público.
+
 # Brújula 1.1.1: tu ubicación solo sale si la confirmas
 
 > **No probado en un teléfono real.** Pasa las pruebas en el ordenador, con datos inventados y ataques simulados.

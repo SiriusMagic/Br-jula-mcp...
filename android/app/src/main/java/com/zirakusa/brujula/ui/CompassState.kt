@@ -34,7 +34,7 @@ import com.zirakusa.brujula.ui.theme.Accent
 import com.zirakusa.brujula.ui.theme.LookDefaults
 import com.zirakusa.brujula.ui.theme.ThemeMode
 
-enum class Page { COMPASS, LOCATION, CALIBRATION, SETTINGS, NODE_MAP, TURN }
+enum class Page { COMPASS, LOCATION, CALIBRATION, SETTINGS, NODE_MAP, TURN, GEOLOGY }
 
 /** A short vibration the activity plays (the system's haptic feedback, which follows the phone's own setting). */
 enum class Feedback { TICK, LOCK, CALIBRATED, ALIGNED, NEAR, REACHED }
@@ -76,6 +76,8 @@ class CompassState(
     var hasCompass by mutableStateOf(true)
     /** The phone has an accelerometer: the level works (it needs no magnetometer). */
     var hasLevel by mutableStateOf(true)
+    /** «Geología» runs on this phone. */
+    var hasGeology by mutableStateOf(false)
     var accuracy by mutableStateOf(Accuracy.HIGH); private set
     var fix by mutableStateOf<Fix?>(null); private set
     var locationAllowed by mutableStateOf(false)
@@ -290,6 +292,7 @@ class CompassState(
             Page.COMPASS -> return false
             Page.CALIBRATION -> calibrationBack
             Page.LOCATION -> Page.COMPASS
+            Page.GEOLOGY -> Page.COMPASS
             Page.SETTINGS -> Page.COMPASS
             Page.NODE_MAP -> Page.LOCATION
             Page.TURN -> { pauseTurn(); Page.COMPASS }

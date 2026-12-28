@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.zirakusa.brujula.data.AlignmentTracker
 import com.zirakusa.brujula.data.TurnCounter
+import com.zirakusa.brujula.geo.GeoDesk
 import com.zirakusa.brujula.sensors.BarometerSensor
 import com.zirakusa.brujula.sensors.CompassSensor
 import com.zirakusa.brujula.sensors.LocationWatcher
@@ -19,6 +20,8 @@ class BrujulaApplication : Application() {
     /** «Alineación»: the side the screen says, so Arka says the same one. */
     val alignment = AlignmentTracker()
     val location by lazy { LocationWatcher(this) }
+    /** «Geología»: made (and its engine loaded) the first time the page opens, only where it runs ([GeoDesk.offered]). */
+    val geo by lazy { GeoDesk(this) }
 
     companion object {
         fun of(context: Context) = context.applicationContext as BrujulaApplication

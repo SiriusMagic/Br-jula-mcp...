@@ -61,6 +61,8 @@ interface CompassData {
     fun turn(): TurnState = TurnState()
     /** What this phone can measure a turn with. */
     val turnBy: TurnSource get() = TurnSource.NONE
+    /** The geology log, newest first. */
+    fun rocks(): List<com.zirakusa.brujula.data.Rock> = emptyList()
     fun now(): Long = System.currentTimeMillis()
 }
 
@@ -80,7 +82,7 @@ object CompassTools {
 
     class Tool(val name: String, val description: String, val schema: JSONObject)
 
-    private fun schema(vararg props: Pair<String, JSONObject>) = JSONObject()
+    internal fun schema(vararg props: Pair<String, JSONObject>) = JSONObject()
         .put("type", "object").put("properties", JSONObject().apply { props.forEach { (k, v) -> put(k, v) } })
         .put("required", JSONArray()).put("additionalProperties", false)
 
@@ -118,7 +120,7 @@ object CompassTools {
             "(null when free) and its side, degrees left, whether it repeats, sets completed and which sensor measures it. It is " +
             "started, paused and finished only on the phone. An orientation aid, not a certified medical or sports instrument. " +
             "NO_SENSOR when the phone cannot measure turns.", schema()),
-    )
+    ) + RockTools.tools
 
     suspend fun call(name: String, args: JSONObject, data: CompassData): JSONObject {
         val tool = tools.firstOrNull { it.name == name } ?: throw ToolFailure("UNKNOWN_TOOL", "No tool called «$name».")
@@ -132,6 +134,8 @@ object CompassTools {
             "compass_level" -> level(data)
             "compass_pressure" -> pressure(data)
             "compass_turn" -> turn(data)
+            RockTools.LIST -> RockTools.list(args, data)
+            RockTools.ONE -> RockTools.one(args, data)
             else -> location(data)
         }
     }
@@ -219,10 +223,10 @@ object CompassTools {
             .put("note", "Estimated: the real sea-level pressure changes with the weather, so the altitude can be off by tens of metres.")
     }
 
-    private fun text(args: JSONObject, key: String): String? {
+    internal fun text(args: JSONObject, key: String): String? {
         if (!args.has(key) || args.isNull(key)) return null
         return (args.opt(key) as? String)?.trim()?.takeIf { it.isNotEmpty() && it.length <= 60 }
-            ?: throw ToolFailure("BAD_ARGUMENT", "«$key» must be a point's number or name (1 to 60 characters).")
+            ?: throw ToolFailure("BAD_ARGUMENT", "«$key» must be text of 1 to 60 characters.")
     }
 
     /** Names the person wrote leave without their keys, and are looked for as they leave: guessing one says nothing. */

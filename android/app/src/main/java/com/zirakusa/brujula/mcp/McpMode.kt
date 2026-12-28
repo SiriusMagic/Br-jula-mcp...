@@ -7,6 +7,7 @@ import com.zirakusa.brujula.AskNotes
 import com.zirakusa.brujula.data.Ask
 import com.zirakusa.brujula.data.Asked
 import com.zirakusa.brujula.data.LocationPass
+import com.zirakusa.brujula.data.RockBook
 import com.zirakusa.brujula.data.SharedValues
 import com.zirakusa.brujula.BrujulaApplication
 import com.zirakusa.brujula.BuildConfig
@@ -20,6 +21,7 @@ import com.zirakusa.brujula.ui.CompassState
 import com.zirakusa.brujula.sensors.CompassSensor
 import com.zirakusa.brujula.sensors.LocationWatcher
 import kotlinx.coroutines.delay
+import java.io.File
 
 /**
  * This app's tools for Arka (Gateway Hub), answered on the phone over Android IPC only (FAMILIA.md §3): no server, port,
@@ -39,7 +41,7 @@ object McpMode {
         // The old Modo MCP kept a hub token, the relay key and the device id here: gone with it.
         p.edit { listOf("arka", "relay", "device", "redirect", "tokens", "enabled").forEach(::remove) }
         val ajustes = app.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
-        data = BrujulaApplication.of(app).let { LiveCompass(it.compass, it.location, asks = { ask -> AskNotes.propose(app, ask) }, pass = LocationPass(SharedValues(app)), places = { Places.read(ajustes.getString("places", null)) },
+        data = BrujulaApplication.of(app).let { LiveCompass(it.compass, it.location, asks = { ask -> AskNotes.propose(app, ask) }, pass = LocationPass(SharedValues(app)), places = { Places.read(ajustes.getString("places", null)) }, log = RockBook(File(app.filesDir, RockBook.FOLDER)),
             lockedHeading = { ajustes.getFloat(CompassState.LOCKED, -1f).takeIf { v -> v >= 0f } }, barometer = it.barometer, saidSide = { it.alignment.side },
             turns = { it.turns.state }, turnSource = { if (it.turnSensor.available) TurnSource.GAME else if (it.compass.available) TurnSource.COMPASS else TurnSource.NONE }) }
     }
@@ -65,12 +67,13 @@ class LiveCompass(private val compass: CompassSensor, private val location: Loca
     private val places: () -> List<com.zirakusa.brujula.data.Place> = { emptyList() },
     private val lockedHeading: () -> Float? = { null }, private val barometer: BarometerSensor? = null,
     private val turns: () -> TurnState = { TurnState() }, private val turnSource: () -> TurnSource = { TurnSource.NONE },
-    private val saidSide: () -> Int = { 0 }) : CompassData {
+    private val saidSide: () -> Int = { 0 }, private val log: RockBook? = null) : CompassData {
     override val sharesPlace get() = pass.open
     override fun ask(ask: Ask) = asks(ask)
     override fun turn() = turns()
     override val turnBy get() = turnSource()
     override fun saved() = places()
+    override fun rocks() = log?.rocks().orEmpty()
     override fun locked() = lockedHeading()
     override fun saidSide() = saidSide.invoke()
     override val hasBarometer get() = barometer?.available == true

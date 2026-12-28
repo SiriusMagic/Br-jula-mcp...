@@ -73,6 +73,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- «Geología»: lends the photo being taken to the camera app and the shared file to the app the person picks. -->
+        <provider android:name=".geo.RockFiles" android:authorities="${applicationId}.geology" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/geology_files" />
+        </provider>
         <provider android:name=".mcp.HubLinkProvider" android:authorities="${applicationId}.hublink"
             android:exported="true" android:permission="com.zirakusa.gatewayhub.permission.LINK" />
     </application>

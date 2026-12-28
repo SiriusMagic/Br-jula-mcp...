@@ -33,19 +33,21 @@ import com.zirakusa.brujula.ui.theme.CompassColors
 import com.zirakusa.brujula.ui.theme.CompassFonts
 import kotlin.math.roundToInt
 
-/** Under the dial: the small cards that open «Alineación» (with its dot and what is missing) and «Giro». */
-@Composable fun ToolCards(state: CompassState, onAlign: () -> Unit, modifier: Modifier = Modifier) =
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+/** Under the dial: the small cards that open «Alineación» (with its dot and what is missing) «Giro» and, where its engine runs, «Geología». */
+@Composable fun ToolCards(state: CompassState, onAlign: () -> Unit, modifier: Modifier = Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val g = state.guidance
         ToolCard(stringResource(R.string.align_title), g?.let { guidanceSteps(it)[0] } ?: stringResource(if (state.hasLevel) R.string.level_waiting else R.string.align_none),
-            when { g == null -> CompassColors.Tick; g.aligned -> CompassColors.Guide; else -> CompassColors.Pending }, Modifier.weight(1f), onAlign)
+            when { g == null -> CompassColors.Tick; g.aligned -> CompassColors.Guide; else -> CompassColors.Pending }, Modifier.weight(1f).fillMaxHeight(), onAlign)
         val turned by remember(state) { derivedStateOf { state.turn.takeIf { it.phase != TurnPhase.IDLE }?.degrees?.roundToInt() } }
         ToolCard(stringResource(R.string.turn_title), turned?.let { turnedText(it) } ?: stringResource(R.string.turn_card),
-            if (turned != null) CompassColors.Pending else CompassColors.Accent, Modifier.weight(1f)) { state.page = Page.TURN }
+            if (turned != null) CompassColors.Pending else CompassColors.Accent, Modifier.weight(1f).fillMaxHeight()) { state.page = Page.TURN }
     }
+    if (state.hasGeology) ToolCard(stringResource(R.string.geo_title), stringResource(R.string.geo_card), CompassColors.Accent, Modifier.fillMaxWidth()) { state.page = Page.GEOLOGY }
+}
 
 @Composable private fun ToolCard(title: String, line: String, dot: Color, modifier: Modifier, onClick: () -> Unit) =
-    Column(modifier.fillMaxHeight().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(CompassColors.Card).clickable(onClick = onClick)
+    Column(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(CompassColors.Card).clickable(onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Dot(dot)
